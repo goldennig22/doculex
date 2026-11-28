@@ -75,8 +75,40 @@ export const embeddingText = (c: Pick<ChunkDraft, 'sectionPath' | 'content'>): s
  
 // ─── Page cleaning ───────────────────────────────────────────────────────────
  
-/** Fixes PDF artefacts: bullet glyphs and words cut by a hyphen at the end of a line. */
-export function cleanPageText(text: string): string {
+/** How the document itself writes words, to decide a hyphen at a line end ("ex-⏎ploité" vs "extra-⏎judicial"). */
+export type DocumentWords = {
+  /** Every word, lower-cased. */
+  joined: ReadonlySet<string>;
+  /** Every "word-word" written inside a line, lower-cased. */
+  hyphenated: ReadonlySet<string>;
+};
+const NO_WORDS: DocumentWords = { joined: new Set(), hyphenated: new Set() };
+
+/** Collects the document's words from its raw pages (a line-end break never forms a word or a "word-word" here). */
+export function documentWords(pages: PageText[]): DocumentWords {
+  const text = pages.map((p) => p.text).join('\n').toLowerCase();
+  return {
+    joined: new Set(text.match(/\p{L}+/gu)),
+    hyphenated: new Set(text.match(/\p{L}+-\p{L}+/gu)),
+  };
+}
+
+/**
+ * "word-⏎next": keeps the hyphen if the document writes "word-next" inside a line, joins if it writes
+ * "wordnext", and otherwise keeps it only after a compound prefix (KEEP_HYPHEN: "non-⏎commerçantes").
+ */
+function hyphenAtLineEnd(word: string, next: string, words: DocumentWords): string {
+  const w = word.toLowerCase(), n = next.toLowerCase();
+  if (words.hyphenated.has(`${w}-${n}`)) return `${word}-${next}`;
+  if (words.joined.has(w + n)) return word + next;
+  return KEEP_HYPHEN.has(w) ? `${word}-${next}` : word + next;
+}
+
+/**
+ * Fixes PDF artefacts: bullet glyphs and words cut by a hyphen at the end of a line.
+ * `words` (documentWords) lets the document decide each hyphen; without it, only the prefix rule applies.
+ */
+export function cleanPageText(text: string, words: DocumentWords = NO_WORDS): string {
   return text
     .replace(/\r\n?/g, '\n')
     // NUL and other control characters: Postgres rejects 0x00 in text columns
@@ -90,9 +122,7 @@ export function cleanPageText(text: string): string {
     .replace(/^Powered by TCPDF \(www\.tcpdf\.org\)$/gm, '') // generator stamp, last page only, so not "repeated"
     .replace(/^[ \t]*(?:\d{1,4}|[IVXLC]{1,6})[ \t]*$/gm, '') // page numbers and tab markers ("117", "IV")
     .replace(/[\uF0B7\u2022\u25CF]/g, '-') // bullet glyphs (private-use \uF0B7 in the AUDCG) -> "-"
-    .replace(/(\p{L}+)-\n(\p{Ll})/gu, (_m, word: string, next: string) =>
-      KEEP_HYPHEN.has(word.toLowerCase()) ? `${word}-${next}` : `${word}${next}`,
-    );
+    .replace(/(\p{L}+)-\n(\p{Ll}\p{L}*)/gu, (_m, word: string, next: string) => hyphenAtLineEnd(word, next, words));
 }
  
 /**
@@ -304,7 +334,8 @@ const trimBlankEdges = (text: string): string => text.replace(/^(?:[ \t]*\n)+/, 
  * Each page is trimmed of blank edge lines first, so a page break inside a sentence is one '\n', never a blank line.
  */
 export function joinPages(pages: PageText[]): JoinedText {
-  const cleaned = stripRepeatedLines(pages.map((p) => ({ ...p, text: cleanPageText(p.text) })))
+  const words = documentWords(pages);
+  const cleaned = stripRepeatedLines(pages.map((p) => ({ ...p, text: cleanPageText(p.text, words) })))
     .map((p) => ({ ...p, text: trimBlankEdges(p.text) }));
   const pageStarts: number[] = [];
   let fullText = '';

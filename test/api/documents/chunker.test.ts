@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   chunkByArticle,
   cleanPageText,
+  documentWords,
   embeddingText,
   normalizeRef,
   selectHeadings,
@@ -156,6 +157,25 @@ describe('cleanPageText', () => {
   });
   it('keeps the hyphen of a real compound word', () => {
     expect(cleanPageText('personnes non-\ncommerçantes')).toBe('personnes non-commerçantes');
+  });
+  it('joins a prefix the document itself writes joined: "ex-⏎ploité" (AUDCG art. 141, §10 B20)', () => {
+    const words = documentWords([{ page: 40, text: 'doit avoir ex-\nploité, pendant deux ans' }, { page: 41, text: 'le fonds exploité' }]);
+    expect(cleanPageText('doit avoir ex-\nploité, pendant deux ans', words)).toBe('doit avoir exploité, pendant deux ans');
+  });
+  it('keeps the hyphen the document writes mid-line, even when the joined form also appears', () => {
+    const words = documentWords([{ page: 1, text: 'any extra-judicial deed; an extrajudicial act; the extra-\njudicial' }]);
+    expect(cleanPageText('the extra-\njudicial', words)).toBe('the extra-judicial');
+  });
+  it('falls back to the prefix rule when the document says nothing either way', () => {
+    const words = documentWords([{ page: 1, text: 'personnes non-\ncommerçantes' }]);
+    expect(cleanPageText('personnes non-\ncommerçantes', words)).toBe('personnes non-commerçantes');
+  });
+  it('chunkByArticle uses the whole document: the joined word may be on another page', () => {
+    const chunks = chunkByArticle([
+      { page: 40, text: 'Article 141\nLe loueur doit avoir ex-\nploité le fonds.' },
+      { page: 41, text: 'Article 142\nLe fonds exploité est loué.' },
+    ]);
+    expect(chunks[0].content).toBe('Article 141\nLe loueur doit avoir exploité le fonds.');
   });
   it('turns bullet glyphs into dashes', () => {
     expect(cleanPageText('\uF0B7 de l’article 5')).toBe('- de l’article 5');
