@@ -43,6 +43,15 @@ const FORMATS: [label: string, text: string, expected: Expected][] = [
   ['curly apostrophes', 'l’article 32 de l’Acte uniforme portant organisation des sûretés', [['32', 'AUS']]],
   ['"susvisé" with nothing earlier stays unresolved', "Attendu que l'article 44 susvisé dispose…", [['44', null]]],
   ['a case number is not an article', 'Arrêt n° 045/2019 du 28 février 2019', []],
+  // §10 A10, CCJA Arrêt n° 101/2015: "157-1)" is article 157, item 1°) ("l'acte de saisie contient… 1°) l'indication…")
+  ['"N-k)" is article N, item k (Arrêt 101/2015)',
+    'Attendu qu’aux termes de l’article 157-1) de l’Acte uniforme portant organisation des procédures simplifiées de recouvrement et des voies d’exécution, l’acte de saisie contient',
+    [['157', 'AUPSRVE']]],
+  ['"N-k)" after "Sur la violation de" (Arrêt 101/2015)', 'Sur la violation de l’article 157-3) de l’AUPSRVE', [['157', 'AUPSRVE']]],
+  // Avis n° 001/2015 comments on the draft AUPC 2015, whose articles really are 3-1, 3-2, 4-4: no ")" → the number stays
+  ['"N-k" without ")" stays an article number (Avis 001/2015)',
+    'L’article 3-1, in fine, et l’article 3-2, alinéa 4 et 5 se contredisent.', [['3-1', null], ['3-2', null]]],
+  ['a ")" that closes a parenthesis is not an item', 'la société en formation (article 35-1) doit', [['35-1', null]]],
 ];
 
 describe('detectCitations: 20 citation formats', () => {

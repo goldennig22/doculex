@@ -118,11 +118,26 @@ function stickyAt(re: RegExp, s: string, at: number): RegExpExecArray | null {
   return re.exec(s);
 }
 
+/** A "(" still open at `at`, counted from the start of the sentence: a ")" there closes it. */
+function insideParentheses(folded: string, at: number): boolean {
+  const sentenceStart = Math.max(folded.lastIndexOf('.', at - 1), folded.lastIndexOf(';', at - 1), folded.lastIndexOf('\n', at - 1)) + 1;
+  let depth = 0;
+  for (let i = sentenceStart; i < at; i++) {
+    if (folded[i] === '(') depth++;
+    else if (folded[i] === ')' && depth > 0) depth--;
+  }
+  return depth > 0;
+}
+
 function readNumber(folded: string, at: number): { ref: string; end: number } | null {
   const m = stickyAt(NUM, folded, at);
   if (!m) return null;
   const end = at + m[0].length;
   if (stickyAt(MONTH, folded, end)) return null; // "le 7 juillet": a date
+  // "l'article 157-1)": article 157, item 1°) (CCJA Arrêt n° 101/2015). The item is dropped, like an alinéa. Not when
+  // the ")" closes a parenthesis ("(article 35-1)"), and never without the ")": "3-1" is an article in AUPC 2015.
+  const item = /^(\d+)-\d+$/.exec(m[1]);
+  if (item && !m[2] && folded[end] === ')' && !insideParentheses(folded, at)) return { ref: item[1], end: end + 1 };
   return { ref: toArticleRef(m[1], m[2]), end };
 }
 
