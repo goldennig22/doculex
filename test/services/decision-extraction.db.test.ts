@@ -1,14 +1,15 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
 import { eq, inArray } from 'drizzle-orm';
 import { db } from '../../src/db/client';
-import { apiKeys, decisions, documents } from '../../src/db/schema';
+import { apiKeys, chunks, decisions, documents } from '../../src/db/schema';
 import { embedDocuments } from '../../src/services/embeddings.service';
 import { createApiKey } from '../../src/services/api-keys.service';
 import {
   ingestDecision, loadForExtraction, markNeedsManualEntry, saveExtraction,
 } from '../../src/services/decisions.service';
 import type { DecisionMetadata } from '../../src/services/decision-extraction.service';
-import { enqueueExtraction } from '../../src/jobs/queue';
+import { enqueueEmbedding, enqueueExtraction } from '../../src/jobs/queue';
+import { runEmbedDecision } from '../../src/jobs/embed-decision.job';
 import { CAPTION, CHUNKS } from '../fixtures/ccja-judgment';
 
 // The SQL behind the extraction job, against real Postgres. No LLM, no embedding provider, no pg-boss
@@ -53,7 +54,8 @@ describe.skipIf(!process.env.RUN_DB_TESTS)('decision extraction against Postgres
   });
   beforeEach(() => {
     vi.mocked(enqueueExtraction).mockReset().mockResolvedValue('job-1');
-    vi.mocked(embedDocuments).mockImplementation(async (texts: string[]) => texts.map(() => axis(701)));
+    vi.mocked(enqueueEmbedding).mockReset().mockResolvedValue('job-2');
+    vi.mocked(embedDocuments).mockReset().mockImplementation(async (texts: string[]) => texts.map(() => axis(701)));
   });
   afterAll(async () => {
     // Documents first: decisions cascade from them, and they reference the keys
@@ -73,6 +75,27 @@ describe.skipIf(!process.env.RUN_DB_TESTS)('decision extraction against Postgres
     const row = await rowOf(stored.id);
     expect(row.captionText).toContain('Arrêt N° 045/2019');
     expect(row.extractionStatus).toBe('pending');
+  });
+
+  it('upload returns before embedding: no provider call, and the embed job is enqueued in the transaction (§10 B15)', async () => {
+    const stored = await upload();
+
+    expect(embedDocuments).not.toHaveBeenCalled();
+    const storedChunks = await db.select({ embedding: chunks.embedding }).from(chunks).where(eq(chunks.documentId, stored.documentId));
+    expect(storedChunks.length).toBe(stored.chunkCount);
+    expect(storedChunks.every((c) => c.embedding === null)).toBe(true);
+
+    expect(enqueueEmbedding).toHaveBeenCalledTimes(1);
+    const [documentId, tx] = vi.mocked(enqueueEmbedding).mock.calls[0];
+    expect(documentId).toBe(stored.documentId);
+    expect(tx).not.toBe(db);
+  });
+
+  it('the embed job then embeds every chunk of the upload', async () => {
+    const stored = await upload();
+    expect(await runEmbedDecision(stored.documentId)).toEqual({ embedded: stored.chunkCount, stale: 0 });
+    const vectors = await db.select({ embedding: chunks.embedding }).from(chunks).where(eq(chunks.documentId, stored.documentId));
+    expect(vectors.every((c) => c.embedding !== null)).toBe(true);
   });
 
   it('no decision without its job: if enqueueing fails, the upload is rolled back', async () => {

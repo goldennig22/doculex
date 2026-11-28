@@ -9,7 +9,7 @@ import { HttpError } from '../utils/http-error';
 import { embeddingText } from './chunker.service';
 import { chunkDecision, findCaption } from './decision-chunker.service';
 import type { ChunkText, DecisionMetadata } from './decision-extraction.service';
-import { enqueueAnonymisation, enqueueExtraction } from '../jobs/queue';
+import { enqueueAnonymisation, enqueueEmbedding, enqueueExtraction } from '../jobs/queue';
 import { embedDocuments } from './embeddings.service';
 import { extractPages } from './documents.service';
 
@@ -50,8 +50,8 @@ export async function ingestDecision(input: CreateDecisionInput, contributorId: 
   if (drafts.length === 0) {
     throw new HttpError(422, 'No text could be extracted from this decision (a scanned PDF needs OCR, which is not supported yet)');
   }
-  assertDecisionSize({ pageCount, chunkCount: drafts.length }); // before embedding: every chunk is a paid call
-  const embeddings = await embedDocuments(drafts.map(embeddingText));
+  // Every chunk will be a paid embedding call (in the embed-decision job): refuse an oversized decision now
+  assertDecisionSize({ pageCount, chunkCount: drafts.length });
 
   return db.transaction(async (tx) => {
     const [doc] = await tx.insert(documents)
@@ -72,15 +72,16 @@ export async function ingestDecision(input: CreateDecisionInput, contributorId: 
       })
       .returning();
 
-    await tx.insert(chunks).values(drafts.map((c, i) => ({
-      ...c, documentId: doc.id, lang: input.language,
-      embedding: embeddings[i], embeddingModel: env.EMBEDDING_MODEL,
-    })));
+    // No embedding yet: the upload never waits on the provider. The embed-decision job fills them in, and publish
+    // refuses a decision while any chunk still has none.
+    await tx.insert(chunks).values(drafts.map((c) => ({ ...c, documentId: doc.id, lang: input.language })));
 
     // Same transaction: the jobs exist only if the decision does, and no worker sees them before the commit.
-    // They run side by side; neither needs the other's result (extraction reads the caption, which detection keeps).
+    // They run side by side; none needs another's result (extraction reads the caption, which detection keeps;
+    // embedding writes a vector only if the chunk's text is still the one it embedded, so detection can't race it).
     await enqueueExtraction(decision.id, tx);
     await enqueueAnonymisation(decision.id, tx);
+    await enqueueEmbedding(doc.id, tx);
 
     return {
       id: decision.id,

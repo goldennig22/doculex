@@ -7,6 +7,7 @@ import { createApiKey, findActiveKey, revokeApiKey } from '../../src/services/ap
 import { getArticleParts, searchByKeywords, searchByVector } from '../../src/services/search.service';
 import { getDocuments, refreshLexemeStats } from '../../src/services/documents.service';
 import { ingestDecision } from '../../src/services/decisions.service';
+import { runEmbedDecision } from '../../src/jobs/embed-decision.job';
 
 // Never call the embedding provider: each test chooses the vectors.
 vi.mock('../../src/services/embeddings.service', () => ({
@@ -73,6 +74,7 @@ describe.skipIf(!process.env.RUN_DB_TESTS)('unpublished decisions are invisible 
     );
     decisionId = stored.id;
     documentId = stored.documentId;
+    await runEmbedDecision(documentId); // what the worker does after the upload commits
   });
 
   afterAll(async () => {

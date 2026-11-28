@@ -77,8 +77,13 @@ async function waitForJobs(ids: string[], timeoutMs: number) {
     const [{ linking }] = await sql<{ linking: number }[]>`
       SELECT count(*)::int AS linking FROM pgboss.job
       WHERE name = ${LINK_CITATIONS} AND data->>'decisionId' = ANY(${ids}) AND state IN ('created', 'retry', 'active')`;
-    console.log(`  waiting: ${pending} decision(s) still detecting or extracting, ${linking} citation job(s) running`);
-    if (pending === 0 && linking === 0) return;
+    // Embedding runs in its own job since the upload no longer waits for it; publish refuses a chunk without one
+    const [{ unembedded }] = await sql<{ unembedded: number }[]>`
+      SELECT count(*)::int AS unembedded FROM chunks c JOIN decisions d ON d.document_id = c.document_id
+      WHERE d.id = ANY(${ids}) AND c.embedding IS NULL`;
+    console.log(`  waiting: ${pending} decision(s) still detecting or extracting, ${linking} citation job(s) running, ` +
+      `${unembedded} chunk(s) to embed`);
+    if (pending === 0 && linking === 0 && unembedded === 0) return;
     await new Promise((r) => setTimeout(r, 10_000));
   }
   throw new Error('Timed out waiting for the jobs; run the script again with the same folder to continue');
