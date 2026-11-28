@@ -98,7 +98,8 @@ export function planAnonymisation(
  *   - the anonymised caption, chunks (embedding cleared: it was computed from the clear names), title, and the
  *     subject/headnote if extraction already wrote them;
  *   - one name_mentions row per occurrence, unconfirmed, with the clear name and its HMAC;
- *   - a re-embedding job, sent in the same transaction.
+ *   - the embedding job, sent in the same transaction, even if no chunk changed: the upload embeds nothing, so
+ *     every vector is computed here, after anonymisation, and only once.
  * Returns false when the decision was no longer pending (another run won, or it was deleted).
  */
 export async function saveAnonymisation(subject: AnonymisationSubject, plan: AnonymisationPlan): Promise<boolean> {
@@ -144,7 +145,7 @@ export async function saveAnonymisation(subject: AnonymisationSubject, plan: Ano
         source: m.source,
       })));
     }
-    if (plan.chunks.length > 0) await enqueueEmbedding(subject.documentId, tx);
+    await enqueueEmbedding(subject.documentId, tx);
     // Only now is the text anonymised: the citation job (and its LLM pass) never reads a clear name
     await enqueueCitationLinking(subject.decisionId, tx);
     return true;

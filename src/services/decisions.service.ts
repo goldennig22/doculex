@@ -9,7 +9,7 @@ import { HttpError } from '../utils/http-error';
 import { embeddingText } from './chunker.service';
 import { chunkDecision, findCaption } from './decision-chunker.service';
 import type { ChunkText, DecisionMetadata } from './decision-extraction.service';
-import { enqueueAnonymisation, enqueueEmbedding, enqueueExtraction } from '../jobs/queue';
+import { enqueueAnonymisation, enqueueExtraction } from '../jobs/queue';
 import { embedDocuments } from './embeddings.service';
 import { extractPages } from './documents.service';
 
@@ -72,16 +72,14 @@ export async function ingestDecision(input: CreateDecisionInput, contributorId: 
       })
       .returning();
 
-    // No embedding yet: the upload never waits on the provider. The embed-decision job fills them in, and publish
-    // refuses a decision while any chunk still has none.
+    // No embedding yet: the upload never waits on the provider, and no clear name is ever embedded. The
+    // anonymisation job enqueues embed-decision once the text is anonymised; publish refuses a chunk without one.
     await tx.insert(chunks).values(drafts.map((c) => ({ ...c, documentId: doc.id, lang: input.language })));
 
     // Same transaction: the jobs exist only if the decision does, and no worker sees them before the commit.
-    // They run side by side; none needs another's result (extraction reads the caption, which detection keeps;
-    // embedding writes a vector only if the chunk's text is still the one it embedded, so detection can't race it).
+    // They run side by side; neither needs the other's result (extraction reads the caption, which detection keeps).
     await enqueueExtraction(decision.id, tx);
     await enqueueAnonymisation(decision.id, tx);
-    await enqueueEmbedding(doc.id, tx);
 
     return {
       id: decision.id,

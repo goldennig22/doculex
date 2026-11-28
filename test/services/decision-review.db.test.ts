@@ -84,6 +84,27 @@ describe.skipIf(!process.env.RUN_DB_TESTS)('anonymisation and review against Pos
   });
 
   describe('detection (the anonymise-decision job)', () => {
+    it('enqueues the embedding even when no name was found: vectors are only ever computed after anonymisation', async () => {
+      llmSays({ persons: [] });
+      const noPersons = [
+        "Attendu, selon l'arrêt attaqué, que la Société Gamma SARL a assigné la Société Delta SA en paiement ;",
+        'PAR CES MOTIFS :', 'Rejette le pourvoi.',
+      ].join('\n');
+      const stored = await ingestDecision( // not upload(): its title names a party
+        { text: noPersons, title: 'CCJA, arrêt Société Delta SA c/ Société Gamma SARL', language: 'fr', sourceName: 'test', court: 'CCJA', decisionDate: '2019-02-28' },
+        contributorId,
+      );
+      documentIds.push(stored.documentId);
+      expect(enqueueEmbedding).not.toHaveBeenCalled(); // the upload sends nothing to the embedding provider
+
+      expect(await runAnonymisation(stored.id)).toMatchObject({ status: 'done' });
+      expect(await mentionsOf(stored.id)).toEqual([]);
+      expect(enqueueEmbedding).toHaveBeenCalledTimes(1);
+      const [documentId, tx] = vi.mocked(enqueueEmbedding).mock.calls[0];
+      expect(documentId).toBe(stored.documentId);
+      expect(tx).toBeDefined();
+    });
+
     it('replaces every name, stores each mention unconfirmed with its HMAC, clears the embeddings, moves to in_review', async () => {
       const stored = await upload();
 

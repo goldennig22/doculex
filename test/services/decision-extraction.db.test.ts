@@ -77,18 +77,15 @@ describe.skipIf(!process.env.RUN_DB_TESTS)('decision extraction against Postgres
     expect(row.extractionStatus).toBe('pending');
   });
 
-  it('upload returns before embedding: no provider call, and the embed job is enqueued in the transaction (§10 B15)', async () => {
+  it('upload returns before embedding, and sends nothing to the embedding provider (§10 B15)', async () => {
     const stored = await upload();
 
     expect(embedDocuments).not.toHaveBeenCalled();
     const storedChunks = await db.select({ embedding: chunks.embedding }).from(chunks).where(eq(chunks.documentId, stored.documentId));
     expect(storedChunks.length).toBe(stored.chunkCount);
     expect(storedChunks.every((c) => c.embedding === null)).toBe(true);
-
-    expect(enqueueEmbedding).toHaveBeenCalledTimes(1);
-    const [documentId, tx] = vi.mocked(enqueueEmbedding).mock.calls[0];
-    expect(documentId).toBe(stored.documentId);
-    expect(tx).not.toBe(db);
+    // Not even a job: the anonymisation job enqueues it once the text has no clear name (decision-review.db.test.ts)
+    expect(enqueueEmbedding).not.toHaveBeenCalled();
   });
 
   it('the embed job then embeds every chunk of the upload', async () => {
