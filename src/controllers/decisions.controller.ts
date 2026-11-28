@@ -1,10 +1,11 @@
 import { FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { successResponse } from "../utils/utils";
+import { failedResponse, successResponse } from "../utils/utils";
 import { createDecisionSchema, decisionIdSchema, reportDecisionSchema, reviewPatchSchema } from "../utils/schemas";
 import { ingestDecision } from "../services/decisions.service";
 import { getForReview, listReviewQueue, publishDecision, reviewDecision } from "../services/decision-review.service";
 import { reportDecision } from "../services/decision-report.service";
+import { getPublicDecision } from "../services/decision-search.service";
 
 // The body was validated by the route schema (src/routes/schemas/schemas.ts) before the controller runs
 export type CreateDecisionRoute = { Body: z.output<typeof createDecisionSchema> };
@@ -44,6 +45,13 @@ export type ReportDecisionRoute = DecisionIdRoute & { Body: z.output<typeof repo
 export const report = async (req: FastifyRequest<ReportDecisionRoute>, reply: FastifyReply) => {
     const { reportId } = await reportDecision(req.params.decisionId, req.body);
     return successResponse(reply, 202, { reportId });
+}
+
+/** Public. The same 404 for a decision that doesn't exist and one that isn't published: nothing to probe. */
+export const showPublic = async (req: FastifyRequest<DecisionIdRoute>, reply: FastifyReply) => {
+    const decision = await getPublicDecision(req.params.decisionId);
+    if (!decision) return failedResponse(reply, 404, 'Decision not found');
+    return successResponse(reply, 200, decision);
 }
 
 export const queue = async (req: FastifyRequest, reply: FastifyReply) => {

@@ -1,13 +1,13 @@
 import { FastifyPluginAsync, FastifyRequest } from "fastify";
 import {
     create, CreateDecisionRoute, DecisionIdRoute, publish, queue, report, ReportDecisionRoute, review, ReviewDecisionRoute,
-    show,
+    show, showPublic,
 } from "../controllers/decisions.controller";
 import { DecisionSearchRoute, searchDecisionsHandler } from "../controllers/search.controller";
 import { requireRole } from "../middleware/requireRole";
 import {
-    createDecisionRouteSchema, publishDecisionRouteSchema, reportDecisionRouteSchema, reviewDecisionRouteSchema,
-    reviewQueueRouteSchema, searchDecisionsRouteSchema, showDecisionRouteSchema,
+    createDecisionRouteSchema, publicDecisionRouteSchema, publishDecisionRouteSchema, reportDecisionRouteSchema,
+    reviewDecisionRouteSchema, reviewQueueRouteSchema, searchDecisionsRouteSchema, showDecisionRouteSchema,
 } from "./schemas/schemas";
 import { SEARCH_RATE_LIMIT } from "./search";
 
@@ -34,6 +34,9 @@ export const decisionRoutes: FastifyPluginAsync = async (app) => {
         schema: searchDecisionsRouteSchema,
         config: { rateLimit: SEARCH_RATE_LIMIT },
     }, searchDecisionsHandler);
+    // Public, no key: a published decision's anonymised text and links; 404 unless published (searchableDocuments).
+    // GET /:decisionId below is the reviewer's view of the same decision.
+    app.get<DecisionIdRoute>('/:decisionId/public', { schema: publicDecisionRouteSchema }, showPublic);
     // Public, no key: 404 unless published (decision-report.service.ts)
     app.post<ReportDecisionRoute>('/:decisionId/report', {
         schema: reportDecisionRouteSchema,

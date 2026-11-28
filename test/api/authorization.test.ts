@@ -32,7 +32,7 @@ vi.mock('../../src/services/decision-review.service', () => ({
 vi.mock('../../src/services/decision-report.service', () => ({ reportDecision: vi.fn() }));
 vi.mock('../../src/services/decision-search.service', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../src/services/decision-search.service')>()),
-  searchDecisions: vi.fn(), decisionStats: vi.fn(),
+  searchDecisions: vi.fn(), decisionStats: vi.fn(), getPublicDecision: vi.fn(),
 }));
 vi.mock('../../src/services/search-all.service', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../src/services/search-all.service')>()),
@@ -45,7 +45,7 @@ import { getArticlePage } from '../../src/services/articles.service';
 import { ingestDecision } from '../../src/services/decisions.service';
 import { getForReview, listReviewQueue, publishDecision, reviewDecision } from '../../src/services/decision-review.service';
 import { reportDecision } from '../../src/services/decision-report.service';
-import { decisionStats, searchDecisions } from '../../src/services/decision-search.service';
+import { decisionStats, getPublicDecision, searchDecisions } from '../../src/services/decision-search.service';
 import { searchAll } from '../../src/services/search-all.service';
 
 // ── Callers ──────────────────────────────────────────────────────────────────────────────────────────
@@ -113,6 +113,7 @@ const ROUTES = {
     }),
   },
   showDecision: { name: 'GET /api/decisions/:id', request: () => ({ method: 'GET', url: `/api/decisions/${ID}` }) },
+  publicDecision: { name: 'GET /api/decisions/:id/public', request: () => ({ method: 'GET', url: `/api/decisions/${ID}/public` }) },
   reviewDecision: {
     name: 'PATCH /api/decisions/:id',
     request: () => ({ method: 'PATCH', url: `/api/decisions/${ID}`, payload: { status: 'rejected' } }),
@@ -155,6 +156,7 @@ const MATRIX: Array<[RouteCase, Record<Caller, number>]> = [
   [ROUTES.searchDecisions, PUBLIC],
   [ROUTES.createDecision, needs('contributor')],
   [ROUTES.showDecision, needs('reviewer')],
+  [ROUTES.publicDecision, PUBLIC],
   [ROUTES.reviewDecision, needs('reviewer')],
   [ROUTES.publishDecision, needs('reviewer')],
   [ROUTES.reviewQueue, needs('reviewer')],
@@ -166,9 +168,13 @@ const CASES = MATRIX.flatMap(([route, expected]) => CALLERS.map((caller) => [rou
   .map((c, i) => [...c, `10.0.${Math.floor(i / 250)}.${i % 250}`] as const);
 
 let app: FastifyInstance;
+const registered: string[] = []; // every /api route, as "GET /api/decisions/:decisionId"
 beforeAll(async () => {
   const up = async () => ({ status: 'up' as const, latencyMs: 1 });
   app = buildApp({ checks: { database: up, llm: up } });
+  app.addHook('onRoute', (r) => {
+    for (const m of [r.method].flat()) if (m !== 'HEAD' && r.url.startsWith('/api')) registered.push(`${m} ${r.url}`);
+  });
   await app.ready();
 });
 afterAll(async () => {
@@ -181,7 +187,8 @@ beforeEach(() => {
     return role ? { id: `00000000-0000-4000-8000-00000000000${role.length}`, role, label: `${role}-test` } : null;
   });
   for (const fn of [getDocuments, ingestDocument, deleteDocument, askQuestion, getArticlePage, ingestDecision,
-    getForReview, reviewDecision, publishDecision, listReviewQueue, reportDecision, searchDecisions, decisionStats, searchAll]) {
+    getForReview, reviewDecision, publishDecision, listReviewQueue, reportDecision, searchDecisions, decisionStats, searchAll,
+    getPublicDecision]) {
     vi.mocked(fn).mockImplementation(reached);
   }
 });
@@ -191,6 +198,16 @@ describe('authorization matrix: route × caller → status', () => {
     const req = route.request();
     const res = await app.inject({ ...req, headers: { ...(req.headers ?? {}), ...headerFor(caller) }, remoteAddress: ip });
     expect(res.statusCode).toBe(expected);
+  });
+});
+
+describe('the matrix covers every route', () => {
+  it('each registered /api route has a row (no new route ships without its authorization case)', () => {
+    const requests = MATRIX.map(([route]) => route.request()).map((r) => `${r.method} ${String(r.url).split('?')[0]}`);
+    const pattern = (route: string) => new RegExp(`^${route.replace(/:[^/]+/g, '[^/]+')}$`);
+    const missing = registered.filter((route) => !requests.some((req) => pattern(route).test(req)));
+    expect(registered.length).toBeGreaterThan(10);
+    expect(missing).toEqual([]);
   });
 });
 

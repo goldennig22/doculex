@@ -194,6 +194,24 @@ export function sectionRank(articleRef: string): number {
   return index * 1000 + Number(m[2] ?? 1);
 }
 
+/** The label that starts part 2+ of a long section: "[Sur le premier moyen, part 2]\n". */
+export const PART_LABEL = /^\[[^\]\n]+, part \d+\]\n/;
+
+export type SectionPart = { articleRef: string; part: number; content: string };
+
+/** A decision's chunks back into whole sections, in reading order, part labels removed, whatever order they come in. */
+export function joinSections(parts: SectionPart[]): { ref: string; text: string }[] {
+  const ordered = [...parts].sort((a, b) => sectionRank(a.articleRef) - sectionRank(b.articleRef) || a.part - b.part);
+  const sections: { ref: string; text: string }[] = [];
+  for (const c of ordered) {
+    const text = c.content.replace(PART_LABEL, '');
+    const last = sections.at(-1);
+    if (last?.ref === c.articleRef) last.text += `\n${text}`;
+    else sections.push({ ref: c.articleRef, text });
+  }
+  return sections;
+}
+
 /**
  * Chunks a judgment: one chunk per section, one per moyen; a section over MAX_TOKENS is split on sentence ends
  * (each part labelled "[Sur le premier moyen, part 2]", as article parts are).

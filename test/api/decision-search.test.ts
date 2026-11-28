@@ -221,6 +221,53 @@ describe.skipIf(!process.env.RUN_DB_TESTS)('decision search against Postgres', (
     return { ...data, labels: data.items.map((i) => label[i.id] ?? `other:${i.id}`) };
   }
 
+  describe('GET /api/decisions/:id/public (§10 A11)', () => {
+    let statuteId = '';
+    beforeAll(async () => {
+      const [doc] = await db.insert(documents)
+        .values({ kind: 'statute', title: 'AUPSRVE (test)', language: 'fr', actCode: 'AUPSRVE', actVersion: '1998' })
+        .returning({ id: documents.id });
+      statuteId = doc.id;
+      documentIds.push(doc.id);
+    });
+    const show = (decisionId: string) => app.inject({ method: 'GET', url: `/api/decisions/${decisionId}/public` });
+
+    it('a published decision: metadata, sections in reading order, citations linked to the ingested statute', async () => {
+      const res = await show(id.A1);
+      expect(res.statusCode, res.body).toBe(200);
+      const d = res.json().data;
+      expect(d).toMatchObject({ id: id.A1, court: ALPHA, decisionDate: '1983-01-01', outcome: 'rejet', caseNumber: 'Arrêt n° 045/1983' });
+      expect(d.sections).toEqual([
+        { section: 'faits', text: 'Section faits de A1' },
+        { section: 'moyen-1', text: 'Section moyen-1 de A1' },
+      ]);
+      expect(d.citations).toEqual([{
+        actCode: 'AUPSRVE', actVersion: '1998', articleRef: '153', citedAs: ["l'article 153 de l'AUPSRVE"],
+        confidence: 'high', statuteDocumentId: statuteId,
+      }]);
+    });
+
+    it('never returns review data: status, caption, mentions, contributor, reviewer, source URL', async () => {
+      const d = (await show(id.A1)).json().data;
+      for (const key of ['status', 'captionText', 'mentions', 'reports', 'contributedBy', 'reviewedBy', 'anonymisationStatus',
+        'extractionStatus', 'generatedBy', 'sourceUrl']) {
+        expect(d, key).not.toHaveProperty(key);
+      }
+    });
+
+    it('drops low-confidence links (they are for reviewers)', async () => {
+      expect((await show(id.B1)).json().data.citations).toEqual([]);
+    });
+
+    it('404 for a draft, a decision in review, a rejected one, and an unknown id: the same answer for each', async () => {
+      for (const decisionId of [...unpublishedIds, '00000000-0000-4000-8000-000000000000']) {
+        const res = await show(decisionId);
+        expect(res.statusCode).toBe(404);
+        expect(res.json()).toEqual({ status: 'failed', message: 'Decision not found' });
+      }
+    });
+  });
+
   describe('each filter', () => {
     it('court: exact value, newest first', async () => {
       expect((await search(`court=${encodeURIComponent(ALPHA)}`)).labels).toEqual(['A3', 'A2', 'A1']);

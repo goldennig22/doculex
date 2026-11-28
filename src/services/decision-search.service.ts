@@ -1,10 +1,12 @@
 import type { z } from 'zod';
-import { sql, type SQL } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, ne, sql, type SQL } from 'drizzle-orm';
 import { db } from '../db/client';
 import { chunks, decisionCitations, decisions, documents } from '../db/schema';
 import type {
-  decisionHitSchema, decisionSearchPageSchema, decisionSearchQuerySchema, decisionStatsSchema,
+  decisionHitSchema, decisionSearchPageSchema, decisionSearchQuerySchema, decisionStatsSchema, publicDecisionSchema,
 } from '../utils/schemas';
+import { langSchema } from '../utils/schemas';
+import { joinSections } from './decision-chunker.service';
 import { embedQuery } from './embeddings.service';
 import { searchableDocuments } from './search.service';
 
@@ -223,4 +225,77 @@ export async function decisionStats(): Promise<DecisionStats> {
   }
   stats.byYear.sort((a, b) => b.year - a.year);
   return stats;
+}
+
+// ─── One published decision, for anyone ──────────────────────────────────────
+
+export type PublicDecision = z.input<typeof publicDecisionSchema>;
+
+/** "7" < "12 bis" < "35-1": articles by number first, then as text. */
+const byArticleRef = (a: string, b: string) => parseInt(a, 10) - parseInt(b, 10) || a.localeCompare(b);
+
+/**
+ * A published decision as anyone may read it: metadata, anonymised sections, and the articles it cites (high or
+ * medium confidence). null when it doesn't exist or isn't published: searchableDocuments decides, as for every
+ * public read. Never returns a status, the caption, name mentions, reports or who uploaded or reviewed it.
+ */
+export async function getPublicDecision(decisionId: string): Promise<PublicDecision | null> {
+  const [d] = await db
+    .select({
+      id: decisions.id, documentId: decisions.documentId, title: documents.title, language: documents.language,
+      court: decisions.court, country: decisions.country, chamber: decisions.chamber, caseNumber: decisions.caseNumber,
+      decisionDate: decisions.decisionDate, subject: decisions.subject, outcome: decisions.outcome,
+      headnote: decisions.headnote, sourceName: decisions.sourceName, publishedAt: decisions.publishedAt,
+    })
+    .from(decisions)
+    .innerJoin(documents, eq(documents.id, decisions.documentId))
+    .where(and(eq(decisions.id, decisionId), searchableDocuments(['decision'])));
+  if (!d) return null;
+  // The publish CHECK requires both; a published row without them is a broken invariant, not a value to paper over
+  if (d.court === null || d.decisionDate === null) throw new Error(`published decision ${d.id} has no court or date`);
+
+  const parts = await db.select({ articleRef: chunks.articleRef, part: chunks.part, content: chunks.content })
+    .from(chunks).where(eq(chunks.documentId, d.documentId));
+
+  const cited = await db
+    .select({
+      actCode: decisionCitations.actCode,
+      actVersion: decisionCitations.actVersion,
+      articleRef: decisionCitations.articleRef,
+      citedAs: sql<string[]>`array_agg(DISTINCT ${decisionCitations.rawText} ORDER BY ${decisionCitations.rawText})`,
+      high: sql<boolean>`bool_or(${decisionCitations.confidence} = 'high')`,
+    })
+    .from(decisionCitations)
+    .where(and(
+      eq(decisionCitations.decisionId, d.id),
+      ne(decisionCitations.confidence, 'low'),   // 'low' links are for reviewers
+      isNotNull(decisionCitations.actCode),
+    ))
+    .groupBy(decisionCitations.actCode, decisionCitations.actVersion, decisionCitations.articleRef);
+
+  // The statute to link each citation to: same act and version, in the decision's language when both exist
+  const codes = [...new Set(cited.map((c) => c.actCode).filter((c): c is NonNullable<typeof c> => c !== null))];
+  const statutes = codes.length === 0 ? [] : await db
+    .select({ id: documents.id, actCode: documents.actCode, actVersion: documents.actVersion, language: documents.language })
+    .from(documents)
+    .where(and(eq(documents.kind, 'statute'), inArray(documents.actCode, codes)));
+  const statuteFor = (actCode: string, actVersion: string | null) => {
+    const same = statutes.filter((s) => s.actCode === actCode && s.actVersion === actVersion);
+    return (same.find((s) => s.language === d.language) ?? same[0])?.id ?? null;
+  };
+
+  return {
+    ...d,
+    court: d.court,
+    decisionDate: d.decisionDate,
+    language: langSchema.parse(d.language),
+    sections: joinSections(parts).map((s) => ({ section: s.ref, text: s.text })),
+    citations: cited
+      .flatMap(({ actCode, actVersion, articleRef, citedAs, high }) => actCode === null ? [] : [{
+        actCode, actVersion, articleRef, citedAs,
+        confidence: high ? 'high' as const : 'medium' as const,
+        statuteDocumentId: actVersion === null ? null : statuteFor(actCode, actVersion),
+      }])
+      .sort((a, b) => a.actCode.localeCompare(b.actCode) || byArticleRef(a.articleRef, b.articleRef)),
+  };
 }

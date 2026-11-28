@@ -5,7 +5,7 @@ import { decisionOutcome } from '../db/schema';
 import { costUsd } from '../config/prices';
 import { norm } from './answer.service';
 import { estimateTokens } from './chunker.service';
-import { sectionRank } from './decision-chunker.service';
+import { joinSections } from './decision-chunker.service';
 import { generateObjectWithFallback } from './llm.service';
 
 // AI metadata extraction for a court decision. Same discipline as /ask:
@@ -75,22 +75,13 @@ export type ChunkText = { articleRef: string; part: number; content: string };
 /** Enough for most judgments; a 30-page appeal decision is cut (caption and dispositif always kept). */
 export const MAX_INPUT_TOKENS = 12_000;
 
-const PART_LABEL = /^\[[^\]\n]+, part \d+\]\n/;
-
 /**
  * The text sent to the model, and the text quotes are checked against: the caption, then the chunks in reading
  * order (part labels removed). Over maxTokens, sections are kept in reading order while they fit, but the caption
  * and the dispositif always are: they hold most of the fields. A cut is marked "[…]".
  */
 export function buildExtractionInput(caption: string | null, chunks: ChunkText[], maxTokens = MAX_INPUT_TOKENS): string {
-  const ordered = [...chunks].sort((a, b) => sectionRank(a.articleRef) - sectionRank(b.articleRef) || a.part - b.part);
-  const sections: { ref: string; text: string }[] = [];
-  for (const c of ordered) {
-    const text = c.content.replace(PART_LABEL, '');
-    const last = sections.at(-1);
-    if (last?.ref === c.articleRef) last.text += `\n${text}`;
-    else sections.push({ ref: c.articleRef, text });
-  }
+  const sections = joinSections(chunks);
 
   const head = caption ? `<caption>\n${caption}\n</caption>\n` : '';
   const dispositif = sections.filter((s) => s.ref === 'dispositif');

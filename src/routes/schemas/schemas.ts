@@ -5,7 +5,7 @@ import { z } from 'zod';
 import {
   articlePageSchema, articleParamsSchema,
   askResponseSchema, createDecisionSchema, decisionIdSchema, decisionSchema, documentIdSchema, documentSchema,
-  decisionSearchPageSchema, decisionSearchQuerySchema, decisionStatsSchema,
+  decisionSearchPageSchema, decisionSearchQuerySchema, decisionStatsSchema, publicDecisionSchema,
   reportDecisionSchema, reportReceivedSchema, reviewPatchSchema, reviewQueueItemSchema, reviewViewSchema, searchAllQuerySchema, searchItemSchema, searchQuestionSchema, uploadDocumentSchema,
 } from '../../utils/schemas';
 
@@ -358,6 +358,25 @@ const decisionHitExample = {
   headnote: 'Le mineur émancipé peut avoir la qualité de commerçant. …',
 };
 const snippetExample = "Sur le premier moyen, tiré de la violation de l'article 7 de l'Acte uniforme portant sur le droit commercial général …";
+
+export const publicDecisionRouteSchema = {
+  tags: ['decisions'],
+  summary: 'A published decision (no key)',
+  description: 'Its metadata, the anonymised text section by section in reading order, and the articles it cites '
+    + '(high or medium confidence), each linked to the ingested statute when there is one. 404 for any decision that is '
+    + 'not published. No status, caption, name or reviewer is ever returned.',
+  params: decisionIdSchema,
+  response: {
+    200: success(publicDecisionSchema).meta({ examples: [{ status: 'success', data: {
+      ...decisionHitExample, sourceName: 'Ohadata', publishedAt: '2026-11-27T10:00:00.000Z',
+      sections: [{ section: 'moyen-1', text: snippetExample }],
+      citations: [{ actCode: 'AUDCG', actVersion: '2010', articleRef: '7', citedAs: ["l'article 7 de l'Acte uniforme portant sur le droit commercial général"],
+        confidence: 'high', statuteDocumentId: 'c9725d5d-0bc8-46aa-b8f8-cfa870d6425c' }],
+    } }] }),
+    404: decisionNotFound,
+    422: validationFailed('decisionId', 'Invalid UUID'),
+  },
+};
 
 export const searchDecisionsRouteSchema = {
   tags: ['search'],

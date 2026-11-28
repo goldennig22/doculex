@@ -320,6 +320,37 @@ export const decisionHitSchema = z.object({
     }).nullable().describe('Why it matched; null without q'),
 });
 
+/** GET /api/decisions/:id/public: what anyone may read of a published decision. Never a status, caption or name. */
+export const publicDecisionSchema = z.object({
+    id: z.uuid(),
+    documentId: z.uuid(),
+    title: z.string(),
+    language: langSchema,
+    court: z.string(),
+    country: z.string().nullable(),
+    chamber: z.string().nullable(),
+    caseNumber: z.string().nullable(),
+    decisionDate: z.string(),
+    subject: z.string().nullable(),
+    outcome: z.enum(decisionOutcome.enumValues).nullable(),
+    headnote: z.string().nullable(),
+    sourceName: z.string(),
+    publishedAt: z.date().nullable(),
+    sections: z.array(z.object({
+        section: z.string().describe('"procedure", "faits", "moyen-1", "dispositif"…'),
+        text: z.string().describe('The anonymised text of the section, every part joined'),
+    })).describe('In reading order'),
+    citations: z.array(z.object({
+        actCode: z.string(),
+        actVersion: z.string().nullable(),
+        articleRef: z.string(),
+        citedAs: z.array(z.string()).describe('How the decision cites it, as written'),
+        confidence: z.enum(['high', 'medium']),
+        statuteDocumentId: z.uuid().nullable()
+            .describe('The ingested statute holding this act version (GET /api/articles/:documentId/:articleRef); null if none'),
+    })).describe('Articles the decision cites, high or medium confidence only'),
+});
+
 export const decisionSearchPageSchema = z.object({
     items: z.array(decisionHitSchema),
     page: z.number().int(),

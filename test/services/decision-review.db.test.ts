@@ -301,7 +301,7 @@ describe.skipIf(!process.env.RUN_DB_TESTS)('anonymisation and review against Pos
       'GET /api/documents', 'GET /api/documents/:documentId/show',
       'GET /api/decisions/:decisionId', 'PATCH /api/decisions/:decisionId', 'POST /api/decisions/:decisionId/publish',
       'GET /api/decisions', 'GET /api/search', 'GET /api/articles/:documentId/:articleRef',
-      'GET /api/decisions/queue', 'POST /api/decisions/:decisionId/report',
+      'GET /api/decisions/queue', 'POST /api/decisions/:decisionId/report', 'GET /api/decisions/:decisionId/public',
     ];
     const EXEMPT: Record<string, string> = {
       'GET /api/health': 'no document content',
@@ -341,6 +341,8 @@ describe.skipIf(!process.env.RUN_DB_TESTS)('anonymisation and review against Pos
       await keep('GET /api/documents/:documentId/show', await app.inject({ method: 'GET', url: `/api/documents/${stored.documentId}/show` }));
       await keep('GET /api/decisions/:decisionId',
         await app.inject({ method: 'GET', url: `/api/decisions/${stored.id}`, headers: reviewerHeaders() }));
+      await keep('GET /api/decisions/:decisionId/public',
+        await app.inject({ method: 'GET', url: `/api/decisions/${stored.id}/public` }));
       // The public search routes, each with the published decision in its results (checked below)
       vi.mocked(embedQuery).mockResolvedValue(axis(702));
       await keep('GET /api/decisions', await app.inject({ method: 'GET', url: '/api/decisions?court=CCJA&limit=50' }));
@@ -386,7 +388,7 @@ describe.skipIf(!process.env.RUN_DB_TESTS)('anonymisation and review against Pos
     });
 
     it('the published decision is in every public search response (the scan saw it)', () => {
-      for (const route of ['GET /api/decisions', 'GET /api/search', 'GET /api/articles/:documentId/:articleRef']) {
+      for (const route of ['GET /api/decisions', 'GET /api/search', 'GET /api/articles/:documentId/:articleRef', 'GET /api/decisions/:decisionId/public']) {
         for (const r of responses.filter((x) => x.route === route)) expect(r.body, route).toContain(publishedId);
       }
     });
