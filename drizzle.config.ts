@@ -1,12 +1,9 @@
+import { existsSync } from 'node:fs';
 import { defineConfig } from 'drizzle-kit';
 
 // drizzle-kit doesn't read .env by itself; Node 22 can load it.
-// The try/catch keeps CI working, where there is no .env file and variables come from GitLab.
-try { 
-  process.loadEnvFile(); 
-} catch(error) {
-  throw error;
-}
+// In CI there is no .env: the variables come from GitLab. A malformed .env still throws.
+if (existsSync('.env')) process.loadEnvFile();
 
 export default defineConfig({
   dialect: 'postgresql',
