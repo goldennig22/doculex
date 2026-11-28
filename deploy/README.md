@@ -147,6 +147,25 @@ sudo nginx -t && sudo systemctl reload nginx
 sudo certbot --nginx -d <subdomain>                 # after the DNS A record points to the VPS
 ```
 
+#### Behind a second proxy (the Next.js frontend)
+
+When the Next.js server calls the API, it is a second hop: client → nginx → Next.js → API. Two ways to get it wrong,
+both ending with every user in one rate-limit bucket (10 `/ask` per minute for the whole site):
+
+- Next.js calls the API through the public URL: nginx overwrites `X-Forwarded-For` again, now with Next's address.
+- Next.js calls `http://app:3000` directly without being trusted: Fastify sees Next's container IP as the client.
+
+The setup that keeps the real client (tested in `test/api/cors-proxy.test.ts`):
+
+1. Give the Next.js service a **fixed IP** in the `doculex` subnet, e.g. `172.28.50.20`.
+2. Next.js calls `http://app:3000` on the Docker network and forwards the `X-Forwarded-For` it received from nginx
+   (as is, or with nginx's address appended). Never a header the browser could have sent: nginx overwrites it first.
+3. `TRUST_PROXY: 172.28.50.1,172.28.50.20` in `docker-compose.prod.yml`.
+
+Only add the second address **when that container exists**, and never a whole subnet: whoever sends from a trusted
+address chooses `req.ip`. Browsers that call the API directly need `WEB_ORIGIN` (the frontend's exact origin) in
+`app.env` for CORS; calls from the Next.js server don't.
+
 ### 8. First deploy
 
 Set `DEPLOY_ENABLED=true` and `DOCULEX_PUBLIC_URL`, then push to `main` (or re-run the latest pipeline).

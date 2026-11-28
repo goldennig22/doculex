@@ -1,6 +1,7 @@
 import Fastify from 'fastify';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import cors from '@fastify/cors';
 import multipart from '@fastify/multipart';
 import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
@@ -41,6 +42,17 @@ export function buildApp(opts: { checks?: HealthChecks } = {}) {
     limits: { fileSize: 20 * 1024 * 1024, files: 1 }, // over 20 MB → 413, before buffering
   });
   app.setErrorHandler(errorHandler);
+  // CORS for the web frontend only: the exact WEB_ORIGIN, echoed only to that origin (an array, so other origins get no
+  // header at all, never "*"). No cookies: callers authenticate with x-api-key, so no credentials mode. Its onRequest
+  // hook is global and runs before requireRole, so a 401/403 is readable by the frontend too.
+  if (env.WEB_ORIGIN) {
+    app.register(cors, {
+      origin: [env.WEB_ORIGIN],
+      methods: ['GET', 'POST', 'PATCH', 'DELETE'],
+      allowedHeaders: ['content-type', 'x-api-key'],
+      maxAge: 600,
+    });
+  }
   // Filled by requireRole on protected routes. Declared up front so every request object has the same shape.
   app.decorateRequest('apiKey', null);
   // A ceiling on every route (300 / min / IP): the database-only public routes cost CPU and connections too.
