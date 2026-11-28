@@ -1,0 +1,4 @@
+ALTER TABLE "decision_citations" ADD COLUMN "reviewed_by" uuid;--> statement-breakpoint
+ALTER TABLE "decision_citations" ADD COLUMN "reviewed_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "decision_citations" ADD CONSTRAINT "decision_citations_reviewed_by_api_keys_id_fk" FOREIGN KEY ("reviewed_by") REFERENCES "public"."api_keys"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "decision_citations" ADD CONSTRAINT "decision_citations_reviewer_audited" CHECK ("decision_citations"."method" <> 'reviewer' OR ("decision_citations"."reviewed_by" IS NOT NULL AND "decision_citations"."reviewed_at" IS NOT NULL));

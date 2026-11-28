@@ -12,7 +12,7 @@ import {
   CAPTION_SEGMENT, anonymiseFreeText, locateForms, nextFreePlaceholder, replaceSpan,
 } from './anonymisation/mentions';
 import { findLeaks, nameHash } from './anonymisation/names';
-import { regradeCitations } from './citations/citations.service';
+import { applyCitationActions, regradeCitations } from './citations/citations.service';
 
 // The human step between upload and publication: a reviewer fixes the metadata, confirms or corrects each name
 // mention, then publishes. Every function locks the decision row (SELECT … FOR UPDATE) for its whole transaction:
@@ -208,10 +208,11 @@ export async function reviewDecision(decisionId: string, reviewerId: string, pat
       status = 'in_review';
     }
 
-    const edits = patch.metadata || patch.mentions || patch.addMentions || patch.anonymisationChecked;
+    const edits = patch.metadata || patch.mentions || patch.addMentions || patch.anonymisationChecked || patch.citations;
     if (edits && status !== 'in_review') {
-      throw new HttpError(409, 'Names and metadata are reviewed once the decision is in review');
+      throw new HttpError(409, 'Names, metadata and citations are reviewed once the decision is in review');
     }
+    if (patch.citations) await applyCitationActions(tx, decisionId, reviewerId, patch.citations);
 
     // Texts: the caption and every chunk, by segment id
     const parts = await tx

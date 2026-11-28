@@ -2,7 +2,9 @@ import { and, eq, inArray, isNotNull, ne } from 'drizzle-orm';
 import { db } from '../../db/client';
 import { chunks, decisionCitations, decisions, documents } from '../../db/schema';
 import type { Lang } from '../../interfaces/types';
-import { langSchema } from '../../utils/schemas';
+import type { z } from 'zod';
+import { langSchema, type citationActionSchema } from '../../utils/schemas';
+import { HttpError } from '../../utils/http-error';
 import { segmentsOf } from '../anonymisation/anonymisation.service';
 import type { Segment } from '../anonymisation/mentions';
 import type { ActCode } from './acts';
@@ -115,4 +117,51 @@ export async function regradeAllCitations(): Promise<number> {
     });
   }
   return rows.length;
+}
+
+// ─── A reviewer's fixes (PATCH /api/decisions/:id, `citations`) ──────────────
+
+export type CitationAction = z.output<typeof citationActionSchema>;
+
+const REMOVED_BY: Record<'remove' | 'correct', 'removed_by_reviewer' | 'corrected_by_reviewer'> = {
+  remove: 'removed_by_reviewer', correct: 'corrected_by_reviewer',
+};
+
+/**
+ * Applies a reviewer's citation actions, in order, inside the review transaction (which holds the decision lock).
+ * Nothing is deleted: a removed or corrected link becomes method 'reviewer', confidence 'low' (no public reader shows
+ * 'low'), with its reason; a correction adds a 'high' reviewer link with the same section and words. Every row
+ * written carries who and when. Reviewer rows are skipped by regrading and by a new run of the linking job.
+ */
+export async function applyCitationActions(
+  tx: Tx, decisionId: string, reviewerId: string, actions: CitationAction[],
+): Promise<void> {
+  const now = new Date();
+  const audit = { method: 'reviewer' as const, reviewedBy: reviewerId, reviewedAt: now };
+  for (const action of actions) {
+    if (action.action === 'add') {
+      await tx.insert(decisionCitations).values({
+        decisionId, chunkId: null, rawText: action.rawText,
+        actCode: action.actCode, actVersion: action.actVersion, articleRef: action.articleRef,
+        confidence: 'high', reason: null, ...audit,
+      });
+      continue;
+    }
+    const [row] = await tx.select().from(decisionCitations)
+      .where(and(eq(decisionCitations.id, action.id), eq(decisionCitations.decisionId, decisionId)));
+    if (!row) throw new HttpError(404, `Citation ${action.id} not found in this decision`);
+    if (row.reason === 'removed_by_reviewer' || row.reason === 'corrected_by_reviewer') {
+      throw new HttpError(409, `Citation ${action.id} was already ${row.reason === 'removed_by_reviewer' ? 'removed' : 'corrected'}`);
+    }
+    await tx.update(decisionCitations)
+      .set({ confidence: 'low', reason: REMOVED_BY[action.action], ...audit })
+      .where(eq(decisionCitations.id, row.id));
+    if (action.action === 'correct') {
+      await tx.insert(decisionCitations).values({
+        decisionId, chunkId: row.chunkId, rawText: row.rawText,
+        actCode: action.actCode, actVersion: action.actVersion, articleRef: action.articleRef,
+        confidence: 'high', reason: null, ...audit,
+      });
+    }
+  }
 }

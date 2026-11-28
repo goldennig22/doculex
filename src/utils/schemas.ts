@@ -116,6 +116,39 @@ export const decisionIdSchema = z.object({
 const nullableText = (max: number) => z.string().trim().min(1).max(max).nullable();
 const PLACEHOLDER = /^[A-Z](?:[2-9]|[1-9]\d+)?$/; // same as PLACEHOLDER_FORMAT in anonymisation/mentions.ts
 
+// Same format as chunks.article_ref once normalised: "1er" → "1", "12BIS" → "12 bis"
+const ARTICLE_REF = /^(1er|premier|\d+(?:-\d+)?)(?:\s*(bis|ter|quater|quinquies|sexies|septies|octies))?$/i;
+
+/** An article number as a reader types it, normalised to the stored form. Shared by the article page, search and review. */
+export const articleRefSchema = z.string().trim().max(30)
+    .regex(ARTICLE_REF, 'An article number, e.g. "7", "12 bis", "35-1", "1er"')
+    .transform((ref) => {
+        const m = ARTICLE_REF.exec(ref)!;
+        const n = /^(1er|premier)$/i.test(m[1]) ? '1' : m[1];
+        return m[2] ? `${n} ${m[2].toLowerCase()}` : n;
+    });
+
+// A reviewer's fix to a citation link. A version must be one the act table lists for that act (acts.ts), or null.
+const linkFields = {
+    actCode: z.enum(ACT_CODES),
+    actVersion: z.string().trim().max(10).nullable().describe('The act version by adoption year ("2010"); null if unknown'),
+    articleRef: articleRefSchema,
+};
+const knownVersion = (c: { actCode: (typeof ACT_CODES)[number]; actVersion: string | null }) =>
+    c.actVersion === null || ACTS[c.actCode].versions.some((v) => v.version === c.actVersion);
+const knownVersionMessage = { message: 'Not a version of this act in the act table', path: ['actVersion'] };
+
+export const citationActionSchema = z.discriminatedUnion('action', [
+    z.object({ id: z.uuid(), action: z.literal('remove') })
+        .describe('A wrong link: kept for reviewers as low confidence (never shown publicly), never deleted'),
+    z.object({ id: z.uuid(), action: z.literal('correct'), ...linkFields }).refine(knownVersion, knownVersionMessage)
+        .describe('The right act, version or article: the old link is kept as removed, a reviewer link replaces it'),
+    z.object({
+        action: z.literal('add'), ...linkFields,
+        rawText: z.string().trim().min(1).max(500).describe('The words of the decision that cite it'),
+    }).refine(knownVersion, knownVersionMessage).describe('A citation the detector missed'),
+]);
+
 export const mentionActionSchema = z.discriminatedUnion('action', [
     z.object({ id: z.uuid(), action: z.literal('confirm') })
         .describe('It is a natural person: keep the placeholder. The clear name is erased.'),
@@ -138,6 +171,7 @@ export const reviewPatchSchema = z.object({
         headnote: nullableText(3000),
     }).partial().strict().optional(),
     mentions: z.array(mentionActionSchema).max(500).optional(),
+    citations: z.array(citationActionSchema).max(200).optional(),
     addMentions: z.array(z.object({
         surface: z.string().trim().min(2).max(200).describe('A name detection missed, as written; every occurrence is replaced and confirmed'),
         placeholder: z.string().regex(PLACEHOLDER).optional().describe('An existing person\'s letter; a new one when left out'),
@@ -228,19 +262,7 @@ export const reportReceivedSchema = z.object({
     reportId: z.uuid(),
 }).describe('The same answer whether or not the decision was taken down');
 
-// ── Article pages ──
-
-// Same format as chunks.article_ref once normalised: "1er" → "1", "12BIS" → "12 bis"
-const ARTICLE_REF = /^(1er|premier|\d+(?:-\d+)?)(?:\s*(bis|ter|quater|quinquies|sexies|septies|octies))?$/i;
-
-/** An article number as a reader types it, normalised to the stored form. Shared by the article page and search. */
-export const articleRefSchema = z.string().trim().max(30)
-    .regex(ARTICLE_REF, 'An article number, e.g. "7", "12 bis", "35-1", "1er"')
-    .transform((ref) => {
-        const m = ARTICLE_REF.exec(ref)!;
-        const n = /^(1er|premier)$/i.test(m[1]) ? '1' : m[1];
-        return m[2] ? `${n} ${m[2].toLowerCase()}` : n;
-    });
+// ── Article pages ── (articleRefSchema is defined above, with the review schemas that use it)
 
 export const articleParamsSchema = z.object({
     documentId: z.uuid(),

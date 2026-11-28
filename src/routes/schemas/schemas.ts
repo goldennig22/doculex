@@ -207,9 +207,11 @@ export const showDecisionRouteSchema = {
 
 export const reviewDecisionRouteSchema = {
   tags: ['decisions'],
-  summary: 'Review a decision: metadata and names (reviewer key)',
+  summary: 'Review a decision: metadata, names and citation links (reviewer key)',
   description: 'All or nothing. Confirm each mention (`confirm`), put back one that is not a natural person (`not_a_person`), '
     + 'or move it to another person (`reassign`); add a name detection missed (`addMentions`: every occurrence is replaced). '
+    + 'Fix citation links (`citations`): `remove` a wrong link, `correct` its act, version or article, or `add` one the '
+    + 'detector missed. A removed or corrected link is kept for reviewers (low confidence, never public), with who and when. '
     + '`status`: `rejected`, or `in_review` after a failed detection. Not on your own upload (403). '
     + '409 for a published or rejected decision, and for any status move other than draft → in_review → published | rejected.',
   ...withApiKey,

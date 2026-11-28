@@ -12,6 +12,7 @@ import { getForReview, publishDecision, reviewDecision } from '../../src/service
 import { nameHash, normaliseName } from '../../src/services/anonymisation/names';
 import { runAnonymisation } from '../../src/jobs/anonymise-decision.job';
 import { runEmbedDecision } from '../../src/jobs/embed-decision.job';
+import { replaceDetectedCitations } from '../../src/services/citations/citations.service';
 import { enqueueEmbedding } from '../../src/jobs/queue';
 import type { DetectedPersons } from '../../src/services/anonymisation/llm-detection';
 import { FAITS, JUDGMENT_WITH_PERSONS, LLM_PERSONS, PARTY_NAMES } from '../fixtures/ccja-judgment-persons';
@@ -226,6 +227,84 @@ describe.skipIf(!process.env.RUN_DB_TESTS)('anonymisation and review against Pos
       const stored = await upload();
       await expect(reviewDecision(stored.id, contributorId, { status: 'rejected' })).rejects.toMatchObject({ statusCode: 403 });
       await expect(publishDecision(stored.id, contributorId)).rejects.toMatchObject({ statusCode: 403 });
+    });
+  });
+
+  describe('citations: reviewer actions (§10 A6)', () => {
+    const RAW = "l'article 7 de l'Acte uniforme portant sur le droit commercial général";
+    /** A link the rules made, wrong on purpose (article 8 for an "article 7" mention). */
+    async function ruleLink(stored: { id: string; documentId: string }) {
+      const moyen = (await chunksOf(stored.documentId)).find((p) => p.articleRef === 'moyen-1')!;
+      const [row] = await db.insert(decisionCitations).values({
+        decisionId: stored.id, chunkId: moyen.id, actCode: 'AUDCG', actVersion: '2010', articleRef: '8', rawText: RAW,
+        actSource: 'explicit', method: 'rule', confidence: 'high',
+      }).returning();
+      return row;
+    }
+    const linksOf = (decisionId: string) => db.select().from(decisionCitations).where(eq(decisionCitations.decisionId, decisionId));
+
+    it('correct: the wrong link stays as removed, the reviewer\'s replaces it, both with who and when', async () => {
+      const stored = await upload();
+      const wrong = await ruleLink(stored);
+
+      const view = await reviewDecision(stored.id, reviewer.id, {
+        citations: [{ action: 'correct', id: wrong.id, actCode: 'AUDCG', actVersion: '2010', articleRef: '7' }],
+      });
+
+      const rows = await linksOf(stored.id);
+      expect(rows.find((r) => r.id === wrong.id)).toMatchObject({
+        articleRef: '8', method: 'reviewer', confidence: 'low', reason: 'corrected_by_reviewer', reviewedBy: reviewer.id,
+      });
+      const fixed = rows.find((r) => r.id !== wrong.id)!;
+      expect(fixed).toMatchObject({
+        chunkId: wrong.chunkId, rawText: RAW, actCode: 'AUDCG', actVersion: '2010', articleRef: '7',
+        method: 'reviewer', confidence: 'high', reason: null, reviewedBy: reviewer.id,
+      });
+      expect(fixed.reviewedAt).toBeInstanceOf(Date);
+      expect(view.citations.map((c) => [c.articleRef, c.confidence])).toEqual(expect.arrayContaining([['8', 'low'], ['7', 'high']]));
+    });
+
+    it('add: a link the detector missed, with no section', async () => {
+      const stored = await upload();
+      const view = await reviewDecision(stored.id, reviewer.id, {
+        citations: [{ action: 'add', actCode: 'AUPSRVE', actVersion: '1998', articleRef: '49', rawText: "l'article 49 de l'AUPSRVE" }],
+      });
+      const [row] = await linksOf(stored.id);
+      expect(row).toMatchObject({ chunkId: null, articleRef: '49', method: 'reviewer', confidence: 'high', reviewedBy: reviewer.id });
+      expect(view.citations).toEqual([expect.objectContaining({ segment: 'reviewer', articleRef: '49', method: 'reviewer' })]);
+    });
+
+    it('remove: kept for reviewers as low (so no public reader shows it), and re-detection never brings it back', async () => {
+      const stored = await upload();
+      const wrong = await ruleLink(stored);
+      await reviewDecision(stored.id, reviewer.id, { citations: [{ action: 'remove', id: wrong.id }] });
+
+      expect((await linksOf(stored.id))[0]).toMatchObject({
+        id: wrong.id, method: 'reviewer', confidence: 'low', reason: 'removed_by_reviewer', reviewedBy: reviewer.id,
+      });
+      await replaceDetectedCitations(stored.id, []); // what a second run of the linking job does first
+      expect((await linksOf(stored.id)).map((r) => r.id)).toEqual([wrong.id]);
+    });
+
+    it('404 for a link of another decision, 409 for a link already removed', async () => {
+      const stored = await upload();
+      const other = await upload();
+      const foreign = await ruleLink(other);
+      await expect(reviewDecision(stored.id, reviewer.id, { citations: [{ action: 'remove', id: foreign.id }] }))
+        .rejects.toMatchObject({ statusCode: 404 });
+
+      const wrong = await ruleLink(stored);
+      await reviewDecision(stored.id, reviewer.id, { citations: [{ action: 'remove', id: wrong.id }] });
+      await expect(reviewDecision(stored.id, reviewer.id, {
+        citations: [{ action: 'correct', id: wrong.id, actCode: 'AUDCG', actVersion: '2010', articleRef: '7' }],
+      })).rejects.toMatchObject({ statusCode: 409 });
+    });
+
+    it('the database refuses a reviewer link without who and when', async () => {
+      const stored = await upload();
+      await expect(db.insert(decisionCitations).values({
+        decisionId: stored.id, actCode: 'AUDCG', actVersion: '2010', articleRef: '7', rawText: RAW, method: 'reviewer', confidence: 'high',
+      })).rejects.toThrow();
     });
   });
 

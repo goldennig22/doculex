@@ -205,8 +205,14 @@ export const decisionCitations = pgTable('decision_citations', {
   method: citationMethod('method').notNull(),
   confidence: citationConfidence('confidence').notNull(),
   reason: text('reason').$type<LinkReason>(),     // see LinkReason in src/services/citations/grading.ts
+  // A reviewer's action (method 'reviewer'): who and when. Removed or corrected links are never deleted: they stay as
+  // 'low' with reason removed_by_reviewer / corrected_by_reviewer, so the history is kept and no public reader shows them.
+  reviewedBy: uuid('reviewed_by').references(() => apiKeys.id),
+  reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
+  check('decision_citations_reviewer_audited',
+    sql`${t.method} <> 'reviewer' OR (${t.reviewedBy} IS NOT NULL AND ${t.reviewedAt} IS NOT NULL)`),
   index('decision_citations_decision').on(t.decisionId),
   index('decision_citations_article').on(t.actCode, t.actVersion, t.articleRef),
   // The search filter `act=AUDCG&article=7` without a version: the index above can't skip its middle column

@@ -20,7 +20,9 @@ export type CitationMethod = 'rule' | 'llm' | 'reviewer';
 export type LinkReason =
   | 'unknown_act' | 'range_not_expanded' | 'version_unknown' | 'article_not_found'
   | 'inferred_from_paragraph' | 'found_by_llm' | 'version_by_decision_date'
-  | 'version_not_ingested' | 'not_linkable';
+  | 'version_not_ingested' | 'not_linkable'
+  // Set by a reviewer (method 'reviewer', confidence 'low'): the link was wrong and is kept only as history
+  | 'removed_by_reviewer' | 'corrected_by_reviewer';
 
 /** After a revision, how long a decision may still apply the old version to facts that happened before it. */
 export const VERSION_TRANSITION_YEARS = 5;

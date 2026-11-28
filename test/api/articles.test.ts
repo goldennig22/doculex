@@ -152,6 +152,7 @@ describe.skipIf(!process.env.RUN_DB_TESTS)('article page and citations against P
     const id = await decision('rerun', 'in_review', '2008-06-12', []);
     await db.insert(decisionCitations).values({
       decisionId: id, ...ACT, articleRef: '8', rawText: 'added by hand', method: 'reviewer', confidence: 'high',
+      reviewedBy: reviewerId, reviewedAt: new Date(), // every reviewer row says who and when (CHECK, §10 A6)
     });
     // The job ran before the date was known: version_unknown
     const fromJob = {
