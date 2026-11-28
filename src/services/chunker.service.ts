@@ -183,19 +183,64 @@ export function selectHeadings(fullText: string): Heading[] {
  
   const kept: Heading[] = [candidates[0]];
   const seen = new Set([candidates[0].ref]);
-  for (const h of candidates.slice(1)) {
+  // Where the sequence has reached. The last kept heading, except after a displaced block, where the text ends on
+  // the block that fills the gap (236…239) but the sequence goes on from the block printed first (…244).
+  let cursor = candidates[0];
+  for (let i = 1; i < candidates.length; i++) {
+    const h = candidates[i];
     if (seen.has(h.ref)) continue; // "2", "2 bis", "2" again → the second "2" is not a heading
-    const prev = kept[kept.length - 1];
-    const prevBase = baseNumber(prev.ref);
+    const prevBase = baseNumber(cursor.ref);
     const base = baseNumber(h.ref);
-    const sameNumberNewSuffix = base === prevBase && h.ref !== prev.ref;
+
+    const block = base > prevBase + 1 ? displacedBlock(candidates, i, prevBase) : null;
+    if (block) {
+      for (const b of block.headings) { kept.push(b); seen.add(b.ref); }
+      cursor = block.cursor;
+      i = block.next - 1;
+      continue;
+    }
+
+    const sameNumberNewSuffix = base === prevBase && h.ref !== cursor.ref;
     const smallStep = base > prevBase && base - prevBase <= MAX_GAP;
     if (sameNumberNewSuffix || smallStep) {
       kept.push(h);
       seen.add(h.ref);
+      cursor = h;
     }
   }
   return kept;
+}
+
+/** "12" → "13" or "12" → "12 bis" / "12-1": the next heading of a run. */
+const continuesRun = (prev: string, ref: string): boolean => {
+  const p = baseNumber(prev), b = baseNumber(ref);
+  return b === p + 1 || (b === p && ref !== prev);
+};
+
+/** Index after the run of consecutive headings starting at `from`. */
+function runEnd(c: Heading[], from: number): number {
+  let j = from + 1;
+  while (j < c.length && continuesRun(c[j - 1].ref, c[j].ref)) j++;
+  return j;
+}
+
+/**
+ * A block of articles printed out of order. From candidates[i], which jumps forward from the last kept article
+ * (prevBase): a run R1 (h … b), then right after it a run R2 that fills the gap exactly (prevBase + 1 … h − 1), then
+ * b + 1 or the end. Both runs are headings, in text order. Real cases: AUPSRVE 1998 (a-mla.org) prints 240…244 before
+ * 236…239; every AUSCGIE 2014 copy found prints 485…493 before 477…484. Returns null for anything else, and the
+ * ordinary rule decides: an abrogated gap (no R2) or a stray line-start reference (breaks a run) stays as it was.
+ */
+function displacedBlock(
+  c: Heading[], i: number, prevBase: number,
+): { headings: Heading[]; cursor: Heading; next: number } | null {
+  const r1End = runEnd(c, i);
+  if (r1End >= c.length || baseNumber(c[r1End].ref) !== prevBase + 1) return null;
+  const r2End = runEnd(c, r1End);
+  if (baseNumber(c[r2End - 1].ref) !== baseNumber(c[i].ref) - 1) return null;
+  const lastOfR1 = c[r1End - 1];
+  if (r2End < c.length && baseNumber(c[r2End].ref) !== baseNumber(lastOfR1.ref) + 1) return null;
+  return { headings: c.slice(i, r2End), cursor: lastOfR1, next: r2End };
 }
  
 // ─── Section path ────────────────────────────────────────────────────────────

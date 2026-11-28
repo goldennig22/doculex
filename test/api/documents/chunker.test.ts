@@ -68,6 +68,42 @@ describe('selectHeadings', () => {
   });
 });
 
+describe('selectHeadings: a block of articles printed out of order (§10 A5)', () => {
+  const doc = (refs: Array<number | string>) => ['Article 1er\nDébut.', ...refs.map((r) => `Article ${r}\nTexte ${r}.`)].join('\n');
+  const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+
+  it('AUPSRVE 1998 (a-mla.org): 235, 240…244, 236…239, 245 keeps all eleven', () => {
+    const refs = [...range(2, 235), ...range(240, 244), ...range(236, 239), 245, 246];
+    const heads = selectHeadings(doc(refs)).map((h) => h.ref);
+    expect(heads.length).toBe(246);
+    expect(new Set(heads)).toEqual(new Set(range(1, 246).map(String)));
+    expect(heads.slice(235, 246)).toEqual(['240', '241', '242', '243', '244', '236', '237', '238', '239', '245', '246']); // text order
+  });
+
+  it('AUSCGIE 2014: 476, 485…493, 477…484, 494 (a jump the old rule refused) keeps everything after it', () => {
+    const refs = [...range(2, 476), ...range(485, 493), ...range(477, 484), ...range(494, 500)];
+    expect(selectHeadings(doc(refs)).map((h) => h.ref).sort((a, b) => +a - +b)).toEqual(range(1, 500).map(String));
+  });
+
+  it('each article\'s text still runs to the next heading in the text', () => {
+    const text = doc([2, 3, 6, 4, 5, 7]);
+    const heads = selectHeadings(text);
+    const six = heads.findIndex((h) => h.ref === '6');
+    expect(text.slice(heads[six].index, heads[six + 1].index)).toBe('Article 6\nTexte 6.\n');
+  });
+
+  it('a block followed by a run that does not fill the gap exactly: the old rule, unchanged', () => {
+    // 2, 3, then 6, 7, then only 4 (5 missing), then 8: not a displaced block
+    expect(selectHeadings(doc([2, 3, 6, 7, 4, 8])).map((h) => h.ref)).toEqual(['1', '2', '3', '6', '7', '8']);
+  });
+
+  it('an abrogated gap with nothing later stays a gap, and a stray line-start reference is not a block', () => {
+    expect(selectHeadings(doc([2, 3, 7, 8])).map((h) => h.ref)).toEqual(['1', '2', '3', '7', '8']);
+    const stray = 'Article 1er\nA.\nArticle 2\nB.\nArticle 6\nC.\nArticle 7\nD.\narticle 3 du présent Acte.\nArticle 8\nE.';
+    expect(selectHeadings(stray).map((h) => h.ref)).toEqual(['1', '2', '6', '7', '8']);
+  });
+});
+
 describe('running header glued to the first line (AUPSRVE PDF)', () => {
   const GLUED = 'Adopté le 10/04/1998 à Libreville (GABON)';
   const pages: PageText[] = [
