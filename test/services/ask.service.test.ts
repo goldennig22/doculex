@@ -60,6 +60,21 @@ beforeEach(() => {
   vi.mocked(getArticleParts).mockResolvedValue([part('2', ART2, 3, 3), part('6', ART6, 4, 5)]);
 });
 
+describe('answerQuestion: where the question came from (§10 B21)', () => {
+  it("logs 'api' by default, which is what the route uses", async () => {
+    vi.mocked(searchByVector).mockResolvedValueOnce([hit('2', 0.41, ART2)]);
+    await answerQuestion('Quel est le taux de TVA au Cameroun ?');
+    expect(loggedRow()).toMatchObject({ source: 'api' });
+  });
+
+  it("logs 'eval' when the eval script asks", async () => {
+    vi.mocked(searchByVector).mockResolvedValueOnce([hit('2', 0.41, ART2)]);
+    const { trace } = await answerQuestion('Quel est le taux de TVA au Cameroun ?', { source: 'eval' });
+    expect(loggedRow()).toMatchObject({ source: 'eval' });
+    expect(trace.source).toBe('eval');
+  });
+});
+
 describe('answerQuestion: layer 1 (similarity threshold)', () => {
   it('refuses below MIN_SIMILARITY without building sources or calling the LLM', async () => {
     vi.mocked(searchByVector).mockResolvedValueOnce([hit('2', 0.41, ART2)]);

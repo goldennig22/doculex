@@ -83,7 +83,7 @@ async function main() {
     let result: AskResult | null = null;
     let error: unknown = null;
     try {
-      result = await answerQuestion(q.question);
+      result = await answerQuestion(q.question, { source: 'eval' }); // kept apart from API traffic in queries
     } catch (err) {
       error = err; // counted as an error and printed below; the run goes on with the next question
     }

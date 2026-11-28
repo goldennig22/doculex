@@ -61,7 +61,11 @@ export type UserQuery = {
     outputTokens: number|null,
     costUsd: number|null,
     latencyMs: number,
+    /** 'api': the route; 'eval': the answer eval script (paid test runs, kept apart from real traffic). */
+    source: QuerySource,
 }
+
+export type QuerySource = 'api' | 'eval';
 
 // Inferred from the response schemas, so the API docs, the serializer and the code can't disagree
 export type Citation = z.infer<typeof citationSchema>;

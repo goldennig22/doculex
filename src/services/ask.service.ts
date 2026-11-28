@@ -1,7 +1,7 @@
 import { env } from '../config/env';
 import { LlmAnswer, userPrompt, verifyCitations } from './answer.service';
 import { dedupeByArticle, detectLanguage, getArticleParts, searchByVector } from './search.service';
-import { AskResponse, AskResult, SearchResult, Source, SourceRef, UserQuery } from '../interfaces/types';
+import { AskResponse, AskResult, QuerySource, SearchResult, Source, SourceRef, UserQuery } from '../interfaces/types';
 import { storeQuery } from './queries.service';
 import { costUsd } from '../config/prices';
 import { generateObjectWithFallback } from './llm.service';
@@ -46,7 +46,11 @@ export async function askQuestion(question: string): Promise<AskResponse> {
   return (await answerQuestion(question)).response;
 }
 
-export async function answerQuestion(question: string): Promise<AskResult> {
+/** `source`: who asked, logged in queries.source ('eval' for the eval script, so its rows stay apart). */
+export async function answerQuestion(
+  question: string,
+  { source = 'api' }: { source?: QuerySource } = {},
+): Promise<AskResult> {
   const started = performance.now();
   const language = detectLanguage(question);
   // Statutes only until an eval with published decisions says otherwise (see README, v2)
@@ -62,7 +66,7 @@ export async function answerQuestion(question: string): Promise<AskResult> {
     sourceArticles: SourceRef[] = [],
   ): Promise<AskResult> => {
     const query: UserQuery = {
-      question, language, topSimilarity,
+      question, language, topSimilarity, source,
       model: null, inputTokens: null, outputTokens: null, costUsd: null,
       latencyMs: Math.round(performance.now() - started),
       ...row,

@@ -55,6 +55,8 @@ export const chunks = pgTable('chunks', {
   index('chunks_content_tsv_gin').using('gin', t.contentTsv),
 ])
 
+export const querySource = pgEnum('query_source', ['api', 'eval']);
+
 export const queries = pgTable('queries', {
   id: uuid('id').primaryKey().defaultRandom(),
   question: text('question').notNull(),
@@ -67,6 +69,9 @@ export const queries = pgTable('queries', {
   outputTokens: integer('output_tokens'),
   costUsd: real('cost_usd'),
   latencyMs: integer('latency_ms').notNull(),
+  // Where the question came from: 'eval' rows are paid test runs, not traffic. NULL: logged before 0018, when
+  // eval runs and API traffic weren't told apart (migration 0018 leaves them NULL rather than guess).
+  source: querySource('source').default('api'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 

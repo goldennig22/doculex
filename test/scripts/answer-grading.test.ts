@@ -31,7 +31,7 @@ function result(
     response: { found: true, answer: null, citations: [], confidence: 'high', language: 'fr', ...response },
     trace: {
       question: '', language: 'fr', found: true, stoppedAt: null, topSimilarity: 0.78, model: 'claude-haiku-5-5',
-      inputTokens: 3000, outputTokens: 200, costUsd: 0.0004, latencyMs: 2500, sourceArticles: [], ...trace,
+      inputTokens: 3000, outputTokens: 200, costUsd: 0.0004, latencyMs: 2500, source: 'eval', sourceArticles: [], ...trace,
     },
   };
 }
