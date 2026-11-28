@@ -54,6 +54,10 @@ export type Grade = {
   retrieved: boolean | null;
   /** answered questions only: is the answer in the language of the question? */
   languageOk: boolean | null;
+  /** answered questions only: the answer text and what detectLanguage read in it, to tell a model in the wrong
+   *  language from a detector mistake (#37). */
+  answer: string | null;
+  detectedLanguage: Lang | null;
   citedArticles: string[];
   model: string | null;
   latencyMs: number | null;
@@ -85,6 +89,8 @@ export function gradeAnswer(q: EvalQuestion, result: AskResult): Grade {
   const { response, trace } = result;
   const citedArticles = response.citations.map((c) => c.article);
   const hasArticle = (q.expected_articles ?? []).length > 0;
+  const answer = response.found && response.answer ? response.answer : null;
+  const detectedLanguage = answer ? detectLanguage(answer) : null;
 
   return {
     id: q.id,
@@ -93,7 +99,9 @@ export function gradeAnswer(q: EvalQuestion, result: AskResult): Grade {
     verdict: verdictOf(q, response),
     stoppedAt: trace.stoppedAt,
     retrieved: hasArticle ? trace.sourceArticles.some((s) => isExpected(q, s.document, s.article)) : null,
-    languageOk: response.found && response.answer ? detectLanguage(response.answer) === q.language : null,
+    languageOk: detectedLanguage ? detectedLanguage === q.language : null,
+    answer,
+    detectedLanguage,
     citedArticles,
     model: trace.model,
     latencyMs: trace.latencyMs,
@@ -104,7 +112,7 @@ export function gradeAnswer(q: EvalQuestion, result: AskResult): Grade {
 /** A question whose every model failed: no trace comes back, only the error. */
 export const errorGrade = (q: EvalQuestion): Grade => ({
   id: q.id, category: q.category, language: q.language, verdict: 'error', stoppedAt: 'error', retrieved: null, languageOk: null,
-  citedArticles: [], model: null, latencyMs: null, costUsd: null,
+  answer: null, detectedLanguage: null, citedArticles: [], model: null, latencyMs: null, costUsd: null,
 });
 
 /** Nearest-rank percentile; null for an empty list. */

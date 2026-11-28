@@ -71,6 +71,13 @@ describe('gradeAnswer: in-document', () => {
     expect(g.verdict).toBe('correct');
     expect(g.languageOk).toBe(false);
   });
+
+  it('keeps the answer text and the detected language, so a wrong-language verdict can be checked (§10 B19, #37)', () => {
+    const answer = "La personne ne peut pas se prévaloir de la qualité de commerçant tant qu'elle n'est pas immatriculée.";
+    expect(gradeAnswer(q2, result({ answer, citations: [cite('60')] }))).toMatchObject({ answer, detectedLanguage: 'fr' });
+    expect(gradeAnswer(q1, refusal('llm'))).toMatchObject({ answer: null, detectedLanguage: null });
+    expect(errorGrade(q1)).toMatchObject({ answer: null, detectedLanguage: null });
+  });
 });
 
 describe('gradeAnswer: out-of-document', () => {
