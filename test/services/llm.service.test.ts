@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { generateText } from 'ai';
+import { generateText, NoObjectGeneratedError } from 'ai';
 import { z } from 'zod';
-import { attemptTimeoutMs, generateObjectWithFallback, MIN_ATTEMPT_MS } from '../../src/services/llm.service';
+import {
+  attemptTimeoutMs, FallbackChainError, generateObjectWithFallback, invalidOutputOf, MIN_ATTEMPT_MS,
+} from '../../src/services/llm.service';
+import { noObject, outage } from '../fixtures/ccja-judgment';
 
 // Never call an LLM. `Output` stays real: llm.service uses it.
 vi.mock('ai', async (importOriginal) => ({
@@ -68,6 +71,16 @@ describe('generateObjectWithFallback: one deadline for the whole chain', () => {
     expect(abortedAt.map((t) => t - start)).toEqual([12_000]); // the second model had 12 s; the third got the last 8 s
   });
 
+  it('when every model fails, throws one error that keeps and classifies every attempt', async () => {
+    gen.mockRejectedValueOnce(noObject()).mockRejectedValueOnce(outage('down')).mockRejectedValueOnce(outage('also down'));
+    const err: unknown = await generateObjectWithFallback(REQUEST).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(FallbackChainError);
+    expect((err as FallbackChainError).attempts.map((a) => [a.model, a.kind])).toEqual([
+      ['test-primary', 'invalid_output'], ['test-second', 'provider'], ['test-fallback', 'provider'],
+    ]);
+    expect((err as Error).message).toMatch(/test-primary: invalid output.*test-second: down.*test-fallback: also down/s);
+  });
+
   it('stops at once when the caller aborts', async () => {
     gen.mockImplementation(hang);
     const controller = new AbortController();
@@ -77,5 +90,25 @@ describe('generateObjectWithFallback: one deadline for the whole chain', () => {
     controller.abort(new Error('job expired'));
     await settled;
     expect(gen).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('invalidOutputOf', () => {
+  const chain = (...kinds: Array<'invalid_output' | 'provider'>) => new FallbackChainError('[test]', kinds.map((kind, i) => ({
+    model: `m${i}`, kind, error: kind === 'invalid_output' ? noObject() : outage(),
+  })));
+
+  it('finds unusable output from any model, not only the last', () => {
+    expect(NoObjectGeneratedError.isInstance(invalidOutputOf(chain('invalid_output', 'provider', 'provider')))).toBe(true);
+    expect(NoObjectGeneratedError.isInstance(invalidOutputOf(chain('provider', 'invalid_output')))).toBe(true);
+  });
+
+  it('is undefined when every model had a provider error, or for an unrelated error', () => {
+    expect(invalidOutputOf(chain('provider', 'provider', 'provider'))).toBeUndefined();
+    expect(invalidOutputOf(new Error('job expired'))).toBeUndefined();
+  });
+
+  it('accepts a bare NoObjectGeneratedError', () => {
+    expect(NoObjectGeneratedError.isInstance(invalidOutputOf(noObject()))).toBe(true);
   });
 });

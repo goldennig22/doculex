@@ -8,7 +8,7 @@ import type { DetectedPersons } from '../../src/services/anonymisation/llm-detec
 import {
   CAPTION_WITH_PERSONS, DISPOSITIF, FAITS, LLM_PERSONS, MOYEN_1, PARTY_NAMES, PROCEDURE,
 } from '../fixtures/ccja-judgment-persons';
-import { noObject } from '../fixtures/ccja-judgment';
+import { noObject, outage } from '../fixtures/ccja-judgment';
 
 // No LLM, no Postgres. load/save are replaced by an in-memory row that keeps their contract ("only a pending decision
 // is written"); planAnonymisation and segmentsOf stay real. The SQL is tested in decision-review.db.test.ts.
@@ -97,6 +97,13 @@ describe('runAnonymisation', () => {
     expect(result).toMatchObject({ status: 'needs_manual_review', models: [] });
     expect(savedPlan().status).toBe('needs_manual_review');
     expect(savedPlan().caption).toContain('Monsieur X');
+  });
+
+  it('unusable output from the primary still means manual review when the later models had outages (§10 B14)', async () => {
+    vi.mocked(generateText).mockRejectedValueOnce(noObject()).mockRejectedValueOnce(outage()).mockRejectedValueOnce(outage());
+
+    expect(await runAnonymisation(ID)).toMatchObject({ status: 'needs_manual_review', models: [] });
+    expect(savedPlan().status).toBe('needs_manual_review');
   });
 
   it('a provider error rejects, so pg-boss retries; nothing is written', async () => {

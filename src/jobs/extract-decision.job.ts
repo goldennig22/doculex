@@ -1,4 +1,4 @@
-import { NoObjectGeneratedError } from 'ai';
+import { invalidOutputOf } from '../services/llm.service';
 import { buildExtractionInput, extractMetadata } from '../services/decision-extraction.service';
 import { loadForExtraction, markNeedsManualEntry, saveExtraction } from '../services/decisions.service';
 
@@ -17,9 +17,9 @@ export type ExtractionRunResult =
   | { status: 'needs_manual_entry'; reason: string };
 
 /**
- * Resolves on success, on skip, and on unusable model output (NoObjectGeneratedError: retrying would mostly pay
- * for the same failure, so a person types the fields). Rejects on provider errors (timeout, 429, 5xx), so that
- * pg-boss retries. The returned value is stored as the job's `output` in pgboss.job: model, tokens, cost.
+ * Resolves on success, on skip, and on unusable model output from any model in the chain (retrying would mostly
+ * pay for the same failure, so a person types the fields). Rejects when every failure was a provider error
+ * (timeout, 429, 5xx), so that pg-boss retries. The returned value is stored as the job's `output` in pgboss.job: model, tokens, cost.
  */
 export async function runDecisionExtraction(decisionId: string, signal?: AbortSignal): Promise<ExtractionRunResult> {
   const subject = await loadForExtraction(decisionId);
@@ -32,9 +32,10 @@ export async function runDecisionExtraction(decisionId: string, signal?: AbortSi
   try {
     result = await extractMetadata(input, subject.language, signal);
   } catch (err) {
-    if (!NoObjectGeneratedError.isInstance(err)) throw err;                  // provider error: let pg-boss retry
-    const reason = `The model's output did not match the extraction schema: ${err.message}`;
-    console.warn(`[extract] decision ${decisionId}: ${reason}`, { text: err.text?.slice(0, 500) });
+    const invalid = invalidOutputOf(err);                                    // from ANY model in the chain
+    if (!invalid) throw err;                                                 // only provider errors: let pg-boss retry
+    const reason = `The model's output did not match the extraction schema: ${invalid.message}`;
+    console.warn(`[extract] decision ${decisionId}: ${reason}`, { text: invalid.text?.slice(0, 500) });
     const marked = await markNeedsManualEntry(decisionId, reason);
     return marked ? { status: 'needs_manual_entry', reason } : { status: 'skipped', reason: 'lost_race' };
   }

@@ -1,4 +1,4 @@
-import { generateText, Output, type LanguageModelUsage } from 'ai';
+import { generateText, NoObjectGeneratedError, Output, type LanguageModelUsage } from 'ai';
 import { createAnthropic } from '@ai-sdk/anthropic';
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
@@ -30,6 +30,35 @@ export type StructuredRequest<OUT> = {
   signal?: AbortSignal;
 };
 
+/** One model's failed attempt. invalid_output: it answered, but not in the schema. provider: timeout, 429, 5xx… */
+export type AttemptFailure = { model: string; kind: 'invalid_output' | 'provider'; error: unknown };
+
+/** Thrown when every model in the chain failed (or the deadline left no time for the rest). */
+export class FallbackChainError extends Error {
+  constructor(label: string, readonly attempts: AttemptFailure[]) {
+    const detail = attempts.map((a) => `${a.model}: ${a.kind === 'invalid_output' ? 'invalid output' : messageOf(a.error)}`);
+    super(`${label} every model failed: ${detail.join('; ')}`);
+    this.name = 'FallbackChainError';
+  }
+}
+
+const messageOf = (err: unknown): string => (err instanceof Error ? err.message : String(err));
+
+const classify = (err: unknown): AttemptFailure['kind'] =>
+  NoObjectGeneratedError.isInstance(err) ? 'invalid_output' : 'provider';
+
+/**
+ * The unusable output in a failed chain, from any model, or undefined when every failure was the provider's.
+ * The jobs send a decision to manual handling on unusable output (a retry would mostly pay for the same failure)
+ * and let pg-boss retry otherwise.
+ */
+export function invalidOutputOf(err: unknown): NoObjectGeneratedError | undefined {
+  if (NoObjectGeneratedError.isInstance(err)) return err;
+  if (!(err instanceof FallbackChainError)) return undefined;
+  const found = err.attempts.find((a) => a.kind === 'invalid_output')?.error;
+  return NoObjectGeneratedError.isInstance(found) ? found : undefined;
+}
+
 /** Below this, a model isn't worth asking: it would almost surely time out. */
 export const MIN_ATTEMPT_MS = 1_000;
 
@@ -47,16 +76,17 @@ function timeoutSignal(ms: number): { signal: AbortSignal; clear: () => void } {
 }
 
 /**
- * Structured output with the three-model fallback, under one deadline for the whole chain. Throws the last
- * model's error when all fail, so callers can tell a provider failure (APICallError, timeout) from unusable
- * output (NoObjectGeneratedError). A model is skipped when too little time is left.
- * An abort from `signal` stops the chain at once: no point asking the next model for a job that is gone.
+ * Structured output with the three-model fallback, under one deadline for the whole chain. When every model
+ * fails, throws a FallbackChainError with every attempt classified (see invalidOutputOf). A model is skipped
+ * when too little time is left.
+ * An abort from `signal` stops the chain at once and rethrows that abort: no point asking the next model for a
+ * job that is gone.
  */
 export async function generateObjectWithFallback<OUT>(req: StructuredRequest<OUT>): Promise<{
   output: OUT; usage: LanguageModelUsage; modelName: string;
 }> {
   const deadline = Date.now() + req.deadlineMs;
-  let lastError: unknown;
+  const failures: AttemptFailure[] = [];
   for (const m of MODELS) {
     const ms = attemptTimeoutMs(deadline, Date.now(), req.maxAttemptMs);
     if (ms === 0) {
@@ -77,11 +107,11 @@ export async function generateObjectWithFallback<OUT>(req: StructuredRequest<OUT
       return { output: res.output, usage: res.usage, modelName: m.name };
     } catch (err) {
       if (req.signal?.aborted) throw err;
-      lastError = err;
-      console.warn(`${req.label} ${m.name} failed: ${err instanceof Error ? err.message : String(err)}`);
+      failures.push({ model: m.name, kind: classify(err), error: err });
+      console.warn(`${req.label} ${m.name} failed: ${messageOf(err)}`);
     } finally {
       timeout.clear();
     }
   }
-  throw lastError;
+  throw new FallbackChainError(req.label, failures);
 }

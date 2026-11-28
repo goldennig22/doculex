@@ -7,7 +7,7 @@ import {
 import { articleKey, versionKey } from '../../src/services/citations/grading';
 import type { ActChoices } from '../../src/services/citations/llm-linking';
 import { MOYEN_1 } from '../fixtures/ccja-judgment-persons';
-import { noObject } from '../fixtures/ccja-judgment';
+import { noObject, outage } from '../fixtures/ccja-judgment';
 
 // No LLM, no Postgres: the service's load/save are replaced by an in-memory decision; detection and grading are real.
 vi.mock('ai', async (importOriginal) => ({
@@ -88,6 +88,13 @@ describe('runCitationLinking', () => {
 
   it('keeps the rules\' links when the model output is unusable, without retrying', async () => {
     vi.mocked(generateText).mockRejectedValue(noObject());
+
+    expect(await runCitationLinking(ID)).toMatchObject({ status: 'done', resolvedByLlm: 0, model: null });
+    expect(saved).toHaveLength(1);
+  });
+
+  it('does not retry when the primary\'s output was unusable and the later models had outages (§10 B14)', async () => {
+    vi.mocked(generateText).mockRejectedValueOnce(noObject()).mockRejectedValueOnce(outage()).mockRejectedValueOnce(outage());
 
     expect(await runCitationLinking(ID)).toMatchObject({ status: 'done', resolvedByLlm: 0, model: null });
     expect(saved).toHaveLength(1);

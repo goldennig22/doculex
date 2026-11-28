@@ -86,8 +86,8 @@ export type LlmDetection = {
 };
 
 /**
- * The LLM pass over a whole decision, verified. Throws what the fallback chain throws (NoObjectGeneratedError for
- * unusable output, a provider error otherwise); the job decides what each means. Persons from different batches are
+ * The LLM pass over a whole decision, verified. Throws what the fallback chain throws (a FallbackChainError;
+ * invalidOutputOf tells unusable output from provider errors); the job decides what each means. Persons from different batches are
  * not merged here: buildMentions groups them by shared forms.
  */
 export async function detectWithLlm(segments: Segment[], language: Lang, signal?: AbortSignal): Promise<LlmDetection> {

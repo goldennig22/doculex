@@ -203,9 +203,9 @@ export type ExtractionResult = {
 };
 
 /**
- * One extraction, verified. Throws what the fallback chain throws: NoObjectGeneratedError when the models'
- * output never matched the schema, a provider error otherwise. The caller decides what each one means.
- * No one is waiting on this (it runs in a job): each model gets 30 s.
+ * One extraction, verified. Throws what the fallback chain throws: a FallbackChainError (invalidOutputOf tells
+ * unusable output from provider errors). The caller decides what each one means.
+ * No one is waiting on this (it runs in a job): 90 s for the chain, 30 s per model.
  */
 export async function extractMetadata(input: string, language: Lang, signal?: AbortSignal): Promise<ExtractionResult> {
   const { output, usage, modelName } = await generateObjectWithFallback({

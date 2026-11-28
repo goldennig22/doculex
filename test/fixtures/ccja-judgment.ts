@@ -1,4 +1,4 @@
-import { NoObjectGeneratedError } from 'ai';
+import { APICallError, NoObjectGeneratedError } from 'ai';
 import type { ExtractionOutput } from '../../src/services/decision-extraction.service';
 
 // The layout of a CCJA judgment, with placeholders for the parties and numbers (not a real case).
@@ -71,4 +71,9 @@ export const noObject = () => new NoObjectGeneratedError({
     outputTokenDetails: { textTokens: 12, reasoningTokens: 0 },
   },
   finishReason: 'stop',
+});
+
+/** A provider outage (503), the kind of error pg-boss should retry. */
+export const outage = (message = 'Service Unavailable') => new APICallError({
+  message, url: 'https://api.example/v1', requestBodyValues: {}, statusCode: 503, isRetryable: true,
 });

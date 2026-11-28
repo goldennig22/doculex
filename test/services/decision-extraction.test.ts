@@ -5,6 +5,7 @@ import {
   type ExtractionOutput,
 } from '../../src/services/decision-extraction.service';
 import { CAPTION, CHUNKS, GOOD_OUTPUT, noObject } from '../fixtures/ccja-judgment';
+import { invalidOutputOf } from '../../src/services/llm.service';
 
 // Never call an LLM. `Output` stays real: llm.service uses it.
 vi.mock('ai', async (importOriginal) => ({
@@ -164,9 +165,10 @@ describe('extractMetadata (LLM mocked)', () => {
     expect((await extractMetadata(INPUT, 'fr')).model).toBe('test-second');
   });
 
-  it('throws NoObjectGeneratedError when every model returns unusable output', async () => {
+  it('throws a chain error that reports the unusable output when every model returns it', async () => {
     vi.mocked(generateText).mockRejectedValue(noObject());
-    await expect(extractMetadata(INPUT, 'fr')).rejects.toSatisfy(NoObjectGeneratedError.isInstance);
+    const err: unknown = await extractMetadata(INPUT, 'fr').catch((e: unknown) => e);
+    expect(NoObjectGeneratedError.isInstance(invalidOutputOf(err))).toBe(true);
     expect(generateText).toHaveBeenCalledTimes(3);
   });
 

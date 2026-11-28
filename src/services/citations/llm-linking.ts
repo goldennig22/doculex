@@ -75,7 +75,7 @@ export type LlmLinking = {
 
 /**
  * One call for all the unresolved references of a decision. Throws what the fallback chain throws
- * (NoObjectGeneratedError for unusable output, a provider error otherwise); the job decides what each means.
+ * (a FallbackChainError; invalidOutputOf tells unusable output from provider errors); the job decides what each means.
  */
 export async function linkWithLlm(items: LinkingItem[], language: Lang, signal?: AbortSignal): Promise<LlmLinking> {
   const { output, usage, modelName } = await generateObjectWithFallback({

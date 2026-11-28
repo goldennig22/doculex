@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { APICallError, generateText } from 'ai';
+import { generateText } from 'ai';
 import { runDecisionExtraction, markExtractionFailed } from '../../src/jobs/extract-decision.job';
 import { loadForExtraction, markNeedsManualEntry, saveExtraction } from '../../src/services/decisions.service';
 import type { ExtractionOutput } from '../../src/services/decision-extraction.service';
-import { CAPTION, CHUNKS, GOOD_OUTPUT, noObject } from '../fixtures/ccja-judgment';
+import { CAPTION, CHUNKS, GOOD_OUTPUT, noObject, outage } from '../fixtures/ccja-judgment';
+import { FallbackChainError } from '../../src/services/llm.service';
 
 // No LLM, no Postgres. The three DB functions are replaced by an in-memory row that keeps their contract
 // ("only a pending decision is written"); the real SQL is tested in decision-extraction.db.test.ts.
@@ -83,13 +84,20 @@ describe('runDecisionExtraction', () => {
     expect(saveExtraction).not.toHaveBeenCalled();
   });
 
-  it('rejects on a provider error, so that pg-boss retries, and leaves the decision pending', async () => {
-    const outage = new APICallError({
-      message: 'Service Unavailable', url: 'https://api.example/v1', requestBodyValues: {}, statusCode: 503, isRetryable: true,
-    });
-    vi.mocked(generateText).mockRejectedValue(outage);
+  it('marks manual entry when the primary\'s output is unusable even if the last model had an outage (§10 B14)', async () => {
+    vi.mocked(generateText).mockRejectedValueOnce(noObject()).mockRejectedValueOnce(outage()).mockRejectedValueOnce(outage());
 
-    await expect(runDecisionExtraction(ID)).rejects.toBe(outage);
+    const result = await runDecisionExtraction(ID);
+
+    expect(result).toMatchObject({ status: 'needs_manual_entry' });
+    expect(row.status).toBe('needs_manual_entry');
+    expect(row.error).toMatch(/did not match the extraction schema/);
+  });
+
+  it('rejects on a provider error, so that pg-boss retries, and leaves the decision pending', async () => {
+    vi.mocked(generateText).mockRejectedValue(outage());
+
+    await expect(runDecisionExtraction(ID)).rejects.toThrow(FallbackChainError);
     expect(row.status).toBe('pending');
     expect(markNeedsManualEntry).not.toHaveBeenCalled();
   });

@@ -1,4 +1,4 @@
-import { NoObjectGeneratedError } from 'ai';
+import { invalidOutputOf } from '../services/llm.service';
 import { detectByRules } from '../services/anonymisation/rules';
 import { detectWithLlm, type LlmDetection } from '../services/anonymisation/llm-detection';
 import {
@@ -53,7 +53,7 @@ export async function runAnonymisation(decisionId: string, signal?: AbortSignal)
   try {
     llm = await detectWithLlm(segmentsOf(subject.caption, subject.chunks), subject.language, signal);
   } catch (err) {
-    if (!NoObjectGeneratedError.isInstance(err)) throw err; // provider error: let pg-boss retry
+    if (!invalidOutputOf(err)) throw err; // only provider errors: let pg-boss retry
     // Not err.text: the model's output is a list of names
     console.warn(`[anonymise] decision ${decisionId}: unusable model output, rules only; needs manual review`);
     return anonymise(subject, NO_LLM, 'needs_manual_review');

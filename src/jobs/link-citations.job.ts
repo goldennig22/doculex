@@ -1,4 +1,4 @@
-import { NoObjectGeneratedError } from 'ai';
+import { invalidOutputOf } from '../services/llm.service';
 import type { ActCode } from '../services/citations/acts';
 import { detectInDecision, type SegmentCitation } from '../services/citations/detector';
 import { gradeCitation, type ArticleIndex } from '../services/citations/grading';
@@ -95,7 +95,7 @@ export async function runCitationLinking(decisionId: string, signal?: AbortSigna
   try {
     llm = await linkWithLlm(items, subject.language, signal);
   } catch (err) {
-    if (!NoObjectGeneratedError.isInstance(err)) throw err; // provider error: let pg-boss retry
+    if (!invalidOutputOf(err)) throw err; // only provider errors: let pg-boss retry
     console.warn(`[citations] decision ${decisionId}: unusable model output; ${spans.size} reference(s) stay unresolved`);
     return summary(null);
   }
