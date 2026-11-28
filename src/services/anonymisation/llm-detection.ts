@@ -98,7 +98,7 @@ export async function detectWithLlm(segments: Segment[], language: Lang, signal?
       system: DETECTION_SYSTEM,
       prompt: detectionPrompt(batch, language),
       schema: DetectedPersons,
-      timeoutMs: 30_000,
+      deadlineMs: 90_000, maxAttemptMs: 30_000, // a job, nobody waiting: the old 3 x 30 s worst case
       signal,
     });
     const verified = verifyPersons(output, batch);

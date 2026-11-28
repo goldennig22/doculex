@@ -213,7 +213,7 @@ export async function extractMetadata(input: string, language: Lang, signal?: Ab
     system: EXTRACTION_SYSTEM,
     prompt: extractionPrompt(input, language),
     schema: ExtractionOutput,
-    timeoutMs: 30_000,
+    deadlineMs: 90_000, maxAttemptMs: 30_000, // a job, nobody waiting: the old 3 x 30 s worst case
     signal,
   });
   const { metadata, dropped } = verifyExtraction(output, input);

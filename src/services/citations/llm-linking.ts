@@ -83,7 +83,7 @@ export async function linkWithLlm(items: LinkingItem[], language: Lang, signal?:
     system: LINKING_SYSTEM,
     prompt: linkingPrompt(items, language),
     schema: ActChoices,
-    timeoutMs: 30_000,
+    deadlineMs: 90_000, maxAttemptMs: 30_000, // a job, nobody waiting: the old 3 x 30 s worst case
     signal,
   });
   const resolved = verifyActChoices(output, new Map(items.map((i) => [i.id, i.excerpt])));

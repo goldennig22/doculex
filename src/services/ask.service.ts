@@ -14,9 +14,10 @@ Rules:
 4. Answer in the language of the question (French or English), even if the sources are in the other language.
 5. Be concise: 2 to 5 sentences. You are a research aid, not a lawyer.`;
 
-// Each of the 3 models gets 10 s (see llm.service.ts): a person is waiting
-const generateWithFallback = (prompt: string) =>
-  generateObjectWithFallback({ label: '[ask]', system: SYSTEM, prompt, schema: LlmAnswer, timeoutMs: 10_000 });
+// A person is waiting: 20 s for the whole chain, at most 12 s per model (the primary once took 9.95 s).
+const generateWithFallback = (prompt: string) => generateObjectWithFallback({
+  label: '[ask]', system: SYSTEM, prompt, schema: LlmAnswer, deadlineMs: 20_000, maxAttemptMs: 12_000,
+});
 
 /** Joins every part of each article, in the order the search ranked the articles. */
 async function buildSources(top: SearchResult[]): Promise<Source[]> {
