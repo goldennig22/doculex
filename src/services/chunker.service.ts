@@ -296,9 +296,16 @@ export type JoinedText = {
   lastNonSpace: (s: number, e: number) => number;
 };
 
-/** Cleans the pages (artefacts, running headers) and joins them into one string that remembers its pages. */
+// Blank lines at a page's top or bottom: a trailing '\n' from the extractor, or a page number cleaned to ''.
+const trimBlankEdges = (text: string): string => text.replace(/^(?:[ \t]*\n)+/, '').replace(/(?:\n[ \t]*)+$/, '');
+
+/**
+ * Cleans the pages (artefacts, running headers) and joins them into one string that remembers its pages.
+ * Each page is trimmed of blank edge lines first, so a page break inside a sentence is one '\n', never a blank line.
+ */
 export function joinPages(pages: PageText[]): JoinedText {
-  const cleaned = stripRepeatedLines(pages.map((p) => ({ ...p, text: cleanPageText(p.text) })));
+  const cleaned = stripRepeatedLines(pages.map((p) => ({ ...p, text: cleanPageText(p.text) })))
+    .map((p) => ({ ...p, text: trimBlankEdges(p.text) }));
   const pageStarts: number[] = [];
   let fullText = '';
   for (const p of cleaned) {

@@ -92,6 +92,18 @@ describe('running header glued to the first line (AUPSRVE PDF)', () => {
     expect(chunks[3].content).toContain("L'acte contient :\n4°) le décompte des sommes.");
   });
 
+  it('a page break never becomes a blank line (AUSCGIE 1997, art. 13: page number at the foot of p. 19)', () => {
+    const chunks = chunkByArticle([
+      { page: 18, text: 'Article 12\nTexte.' },
+      { page: 19, text: 'Article 13\nThe articles shall state:\n9°) the amount of the registered capital;\n19\n' },
+      { page: 20, text: '\n10°) the number and value of shares issued.\nArticle 14\nFin.' },
+    ]);
+    expect(chunks[1].content).toBe(
+      'Article 13\nThe articles shall state:\n9°) the amount of the registered capital;\n10°) the number and value of shares issued.',
+    );
+    expect([chunks[1].pageStart, chunks[1].pageEnd]).toEqual([19, 20]);
+  });
+
   it('leaves a parenthesis followed by a space alone', () => {
     expect(cleanPageText('le délai (trente jours) Le juge')).toBe('le délai (trente jours) Le juge');
   });
