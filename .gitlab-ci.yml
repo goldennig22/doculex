@@ -40,11 +40,12 @@ test:
     POSTGRES_USER: doculex
     POSTGRES_PASSWORD: doculex
     POSTGRES_DB: doculex_test
-    DATABASE_URL: postgres://doculex:doculex@postgres:5432/doculex_test        # used by db:migrate
     TEST_DATABASE_URL: postgres://doculex:doculex@postgres:5432/doculex_test   # used by vitest.config.ts
     RUN_DB_TESTS: "1"
   script:
-    - npm run db:migrate   # the production migrator, on a fresh database: proves every migration applies from zero
+    # The production migrator, on a fresh database: proves every migration applies from zero.
+    # DATABASE_URL only for this command: the test run refuses a DATABASE_URL equal to TEST_DATABASE_URL (test/db-env.ts).
+    - DATABASE_URL="$TEST_DATABASE_URL" npm run db:migrate
     - npm test
 
 build_image:
