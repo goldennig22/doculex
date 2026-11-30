@@ -1,0 +1,35 @@
+﻿
+> doculex@1.0.0 ask:evaluate-mix
+> tsx --env-file=.env src/scripts/eval-mix.ts --out eval/results/2026-11-30-mix-62q.json
+
+node.exe : ◇ injected env (0) from .env
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (◇ injected env (0) from .env:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+Cells: total (fr · en). Noise: questions with at least one decision among the 5 sources.
+
+| Configuration | In-doc: article | Case law: decision | Case law: article | Noise in-doc | Noise out-of-doc |
+| --- | --- | --- | --- | --- | --- |
+| statutes (v1) | 31/32 (16/17 · 15/15) | 0/20 (0/10 · 0/10) | 10/12 (5/6 · 5/6) | 0/32 | 0/10 |
+| ranked · select all, send quotable | 31/32 (16/17 · 15/15) | 18/20 (9/10 · 9/10) | 7/12 (3/6 · 4/6) | 3/32 | 7/10 |
+| quota · select all, send quotable | 29/32 (15/17 · 14/15) | 20/20 (10/10 · 10/10) | 8/12 (4/6 · 4/6) | 32/32 | 10/10 |
+| quota_floor 0.65 · select all, send quotable | 31/32 (16/17 · 15/15) | 17/20 (10/10 · 7/10) | 9/12 (4/6 · 5/6) | 3/32 | 2/10 |
+| quota_floor 0.68 · select all, send quotable | 31/32 (16/17 · 15/15) | 13/20 (10/10 · 3/10) | 9/12 (4/6 · 5/6) | 2/32 | 0/10 |
+| quota_floor 0.70 · select all, send quotable | 31/32 (16/17 · 15/15) | 10/20 (9/10 · 1/10) | 9/12 (4/6 · 5/6) | 0/32 | 0/10 |
+| quota_margin +0.000 · select all, send quotable | 31/32 (16/17 · 15/15) | 17/20 (9/10 · 8/10) | 9/12 (4/6 · 5/6) | 1/32 | 4/10 |
+| quota_margin +0.015 · select all, send quotable | 31/32 (16/17 · 15/15) | 15/20 (8/10 · 7/10) | 9/12 (4/6 · 5/6) | 0/32 | 0/10 |
+| quota_margin +0.030 · select all, send quotable | 31/32 (16/17 · 15/15) | 15/20 (8/10 · 7/10) | 9/12 (4/6 · 5/6) | 0/32 | 0/10 |
+| ranked · select quotable | 31/32 (16/17 · 15/15) | 16/20 (9/10 · 7/10) | 8/12 (4/6 · 4/6) | 3/32 | 7/10 |
+| quota · select quotable | 29/32 (15/17 · 14/15) | 18/20 (10/10 · 8/10) | 8/12 (4/6 · 4/6) | 32/32 | 10/10 |
+| quota_floor 0.65 · select quotable | 31/32 (16/17 · 15/15) | 14/20 (10/10 · 4/10) | 9/12 (4/6 · 5/6) | 3/32 | 2/10 |
+| quota_floor 0.68 · select quotable | 31/32 (16/17 · 15/15) | 12/20 (10/10 · 2/10) | 9/12 (4/6 · 5/6) | 2/32 | 0/10 |
+| quota_floor 0.70 · select quotable | 31/32 (16/17 · 15/15) | 10/20 (9/10 · 1/10) | 9/12 (4/6 · 5/6) | 0/32 | 0/10 |
+| quota_margin +0.000 · select quotable | 31/32 (16/17 · 15/15) | 14/20 (8/10 · 6/10) | 9/12 (4/6 · 5/6) | 1/32 | 2/10 |
+| quota_margin +0.015 · select quotable | 31/32 (16/17 · 15/15) | 13/20 (8/10 · 5/10) | 9/12 (4/6 · 5/6) | 0/32 | 0/10 |
+| quota_margin +0.030 · select quotable | 31/32 (16/17 · 15/15) | 13/20 (8/10 · 5/10) | 9/12 (4/6 · 5/6) | 0/32 | 0/10 |
+
+Written: eval/results/2026-11-30-mix-62q.json

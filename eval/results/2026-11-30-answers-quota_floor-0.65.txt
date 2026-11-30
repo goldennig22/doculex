@@ -1,0 +1,236 @@
+◇ injected env (16) from .env
+eval-answers  questions=62  mix=quota_floor floor 0.65  MIN_SIMILARITY=0.6  models=claude-haiku-5-5 → gpt-6-luna → gemini-3.8-flash
+
+CORRECT   #1   fr IN  expects 2,6,7,8  cites 2,7  retrieved=yes  top=0.716  claude-haiku-5-5  7317ms  $0.00087
+CORRECT   #2   en IN  expects 60  cites 60,60,60,68,69  retrieved=yes  top=0.720  claude-haiku-5-5  4241ms  $0.00060
+CORRECT   #3   fr IN  expects 44  cites 44  retrieved=yes  top=0.772  claude-haiku-5-5  2686ms  $0.00236
+CORRECT   #4   en IN  expects 30  cites 30,30,30  retrieved=yes  top=0.732  claude-haiku-5-5  4041ms  $0.00067
+CORRECT   #5   fr IN  expects 44  cites 44,44,44,44,44  retrieved=yes  top=0.828  claude-haiku-5-5  7574ms  $0.00120
+CORRECT   #6   en IN  expects 59  cites 59,59  retrieved=yes  top=0.773  claude-haiku-5-5  3400ms  $0.00050
+CORRECT   #7   fr IN  expects 7  cites 7  retrieved=yes  top=0.763  claude-haiku-5-5  2595ms  $0.00035
+CORRECT   #8   en IN  expects 7  cites 7  retrieved=yes  top=0.654  claude-haiku-5-5  2671ms  $0.00034
+CORRECT   #9   fr IN  expects 181,374,375  cites 181,181,374,374,375  retrieved=yes  top=0.699  claude-haiku-5-5  11216ms  $0.00329
+CORRECT   #10  en IN  expects 311  cites 311,66  retrieved=yes  top=0.737  claude-haiku-5-5  3228ms  $0.00041
+CORRECT   #11  fr IN  expects 13  cites 13,13,13,397  retrieved=yes  top=0.743  claude-haiku-5-5  6403ms  $0.00281
+CORRECT   #12  en IN  expects 28  cites 28  retrieved=yes  top=0.757  claude-haiku-5-5  2724ms  $0.00030
+CORRECT   #13  fr IN  expects 161,165  cites 165,161,740,330,742  retrieved=yes  top=0.686  claude-haiku-5-5  8480ms  $0.00117
+REFUSED   #14  en OUT stopped=llm  top=0.638  claude-haiku-5-5  2405ms  $0.00030
+REFUSED   #15  fr OUT stopped=threshold  top=0.573  -  555ms  $?
+CORRECT   #16  fr IN  expects 45,47,63  cites 63,45  retrieved=yes  top=0.672  claude-haiku-5-5  4650ms  $0.00071
+MISSED    #17  en IN  expects 45,47,63  cites -  retrieved=no  top=0.595  -  865ms  $?
+CORRECT   #18  fr IN  expects 18  cites 18  retrieved=yes  top=0.753  claude-haiku-5-5  2452ms  $0.00030
+CORRECT   #19  fr IN  expects 9  cites 9,9,8,8  retrieved=yes  top=0.757  claude-haiku-5-5  4369ms  $0.00075
+CORRECT   #20  fr IN  expects 10  cites 10  retrieved=yes  top=0.744  claude-haiku-5-5  3882ms  $0.00055
+CORRECT   #21  en IN  expects 311  cites 311  retrieved=yes  top=0.706  claude-haiku-5-5  2453ms  $0.00033
+CORRECT   #22  en IN  expects 25  cites 25  retrieved=yes  top=0.730  claude-haiku-5-5  2406ms  $0.00031
+CORRECT   #23  fr IN  expects 28  cites 28  retrieved=yes  top=0.743  claude-haiku-5-5  2671ms  $0.00033
+CORRECT   #24  en IN  expects 374,375  cites 375,375,374  retrieved=yes  top=0.743  claude-haiku-5-5  2903ms  $0.00046
+CORRECT   #25  en IN  expects 16  cites 16,29  retrieved=yes  top=0.717  claude-haiku-5-5  3038ms  $0.00041
+REFUSED   #26  fr OUT stopped=threshold  top=0.585  -  513ms  $?
+REFUSED   #27  en OUT stopped=threshold  top=0.581  -  525ms  $?
+REFUSED   #28  fr OUT stopped=llm  top=0.664  claude-haiku-5-5  2762ms  $0.00101
+REFUSED   #29  en OUT stopped=llm  top=0.618  claude-haiku-5-5  1570ms  $0.00031
+REFUSED   #30  fr OUT stopped=threshold  top=0.570  -  521ms  $?
+REFUSED   #31  en OUT stopped=llm  top=0.600  claude-haiku-5-5  1700ms  $0.00029
+CORRECT   #32  fr IN  expects 135  cites 135,136,137  retrieved=yes  top=0.721  claude-haiku-5-5  3061ms  $0.00047
+CORRECT   #33  en IN  expects 123  cites 123  retrieved=yes  top=0.672  claude-haiku-5-5  2725ms  $0.00042
+CORRECT   #34  fr IN  expects 258  cites 258  retrieved=yes  top=0.782  claude-haiku-5-5  2655ms  $0.00036
+CORRECT   #35  en IN  expects 31  cites 31,31  retrieved=yes  top=0.779  claude-haiku-5-5  2765ms  $0.00046
+CORRECT   #36  fr IN  expects 387  cites 387,387,824  retrieved=yes  top=0.668  claude-haiku-5-5  5866ms  $0.00080
+CORRECT   #37  en IN  expects 416  cites 416,829,418  retrieved=yes  top=0.730  claude-haiku-5-5  5335ms  $0.00068
+WRONG-ART #38  fr IN  expects 309  cites 5,60  retrieved=no  top=0.686  claude-haiku-5-5  4111ms  $0.00045
+CORRECT   #39  en IN  expects 200  cites 200,200,200,200,736  retrieved=yes  top=0.692  claude-haiku-5-5  3475ms  $0.00050
+CORRECT   #40  fr IN  expects 869  cites 869,871,870  retrieved=yes  top=0.748  claude-haiku-5-5  3125ms  $0.00048
+REFUSED   #41  fr OUT stopped=llm  top=0.664  claude-haiku-5-5  1665ms  $0.00069
+REFUSED   #42  en OUT stopped=llm  top=0.633  claude-haiku-5-5  2077ms  $0.00033
+CORRECT   #43  fr LAW case 191/2015 cites Arrêt N° 191/2015,Arrêt N° 191/2015  expects 864  cites 864,867  stopped=-  top=0.770  claude-haiku-5-5  9346ms  $0.00126
+CORRECT   #44  en LAW case 002/2015 cites Avis n°002/2015,Avis n°002/2015  expects 181,182,183,184,185,186,187,188  cites -  stopped=-  top=0.720  claude-haiku-5-5  4002ms  $0.00239
+CORRECT   #45  fr LAW case 03/2015 cites AVIS N° 03/2015,AVIS N° 03/2015,AVIS N° 03/2015  expects 13,15  cites -  stopped=-  top=0.751  claude-haiku-5-5  8798ms  $0.00376
+MISSED    #46  en LAW case 100/2015 cites -  expects 15  cites -  stopped=threshold  top=0.599  -  1293ms  $?
+CORRECT   #47  fr LAW case 189/2015 cites Arrêt N°189/2015,Arrêt N°189/2015  expects 1  cites 2,2  stopped=-  top=0.736  claude-haiku-5-5  6928ms  $0.00102
+CORRECT   #48  en LAW case 009/2016 cites Arrêt N°009/2016,Arrêt N°009/2016  expects 2  cites -  stopped=-  top=0.668  claude-haiku-5-5  6759ms  $0.00081
+CORRECT   #49  fr LAW case 190/2015 cites Arrêt N° 190/2015  expects 157  cites -  stopped=-  top=0.745  claude-haiku-5-5  7484ms  $0.00093
+CORRECT   #50  en LAW case 101/2015 cites Arrêt n°101/2015  expects 166,169  cites 166  stopped=-  top=0.707  claude-haiku-5-5  8180ms  $0.00148
+CORRECT   #51  fr LAW case 006/2016 cites Arrêt N°006/2016  expects 61  cites 61  stopped=-  top=0.695  claude-haiku-5-5  8572ms  $0.00109
+ART-ONLY  #52  en LAW case 004/2016 cites -  expects 300,301  cites 300,300,301  stopped=-  top=0.680  claude-haiku-5-5  4993ms  $0.00062
+CORRECT   #53  fr LAW case 099/2015 cites Arrêt n° 099/2015  expects 254  cites 254  stopped=-  top=0.762  claude-haiku-5-5  7104ms  $0.00099
+ART-ONLY  #54  en LAW case 096/2015 cites -  expects 49  cites 49  stopped=-  top=0.604  claude-haiku-5-5  4864ms  $0.00054
+MISSED    #55  fr LAW case 097/2015 cites -  expects -  cites -  stopped=no_valid_citation  top=0.736  claude-haiku-5-5  8056ms  $0.00113
+MISSED    #56  en LAW case 068/2015 cites -  expects -  cites -  stopped=llm  top=0.696  claude-haiku-5-5  4720ms  $0.00054
+CORRECT   #57  fr LAW case 188/2015 cites Arrêt N° 188/2015,Arrêt N° 188/2015  expects -  cites -  stopped=-  top=0.720  claude-haiku-5-5  6442ms  $0.00086
+CORRECT   #58  en LAW case 084/2015 cites Arrêt Avant-Dire-Droit n° 084/2015  expects -  cites -  stopped=-  top=0.667  claude-haiku-5-5  5170ms  $0.00059
+CORRECT   #59  fr LAW case 070/2015 cites Arrêt N° 070/2015,Arrêt N° 070/2015  expects -  cites -  stopped=-  top=0.707  claude-haiku-5-5  8103ms  $0.00105
+MISSED    #60  en LAW case 008/2015 cites -  expects -  cites -  stopped=llm  top=0.666  claude-haiku-5-5  2277ms  $0.00030
+CORRECT   #61  fr LAW case 010/2016 cites Arrêt N°010/2016,Arrêt N°010/2016  expects -  cites -  stopped=-  top=0.714  claude-haiku-5-5  6648ms  $0.00093
+CORRECT   #62  en LAW case 003/2016 cites Arrêt N°003/2016  expects -  cites -  stopped=-  top=0.695  claude-haiku-5-5  5296ms  $0.00067
+
+═══ To review (20) ═══
+
+── #17 Within how many days must the sworn statement be completed by a criminal record extract?
+   answer:   (refused at threshold)
+   sources:  (none: stopped before the LLM)
+
+── #38 Une SARL peut-elle être constituée par une seule personne ?
+   expected: Oui : elle peut être constituée par une personne physique ou morale, ou par plusieurs (Art. 309).
+   answer:   Oui. L'article 5 de l'Acte uniforme dispose qu'une société commerciale peut être constituée par une seule personne, appelée « associé unique », sur la base d'un écrit. L'article 5 ne vise pas expressément la SARL, mais la règle s'applique aux sociétés commerciales en général ; l'article 60 confirme que la détention de toutes les parts par une seule personne n'entraîne pas automatiquement la dissolution, pour les sociétés où l'unipersonnalité n'est pas admise.
+   cites:    art. 5 p.18-18: "A commercial company may also be formed, as provided by this Uniform Act, by a single person"
+   cites:    art. 60 p.26-26: "In the case of companies in which sole proprietorship is not allowed by this Uniform Act, the ownership of all the shares by a single person shall not entail the automatic dissolution of the company."
+   sources:  5, 560, 558, 561, 60
+
+── #43 Comment la CCJA apprécie-t-elle l'existence d'une société de fait entre deux personnes qui exploitent ensemble une plantation ?
+   expected: Selon la CCJA (arrêt n° 191/2015), les juges du fond déduisent souverainement des éléments de preuve un comportement non équivoque de s'associer ; la Cour rejette le pourvoi. Piège : le moyen-1 commence par l'argument du demandeur, selon lequel les conditions de la société de fait ne sont pas réunies.
+   answer:   Selon l'article 864, il y a société de fait lorsque deux personnes ou plus agissent comme associées sans avoir constitué entre elles l'une des sociétés reconnues par l'Acte uniforme, et l'article 867 précise que son existence se prouve par tous moyens. Selon la CCJA (arrêt n° 191/2015), qui applique la version 2014 de l'article 864 alors que la source 3 contient le texte de 1997, les juges du fond apprécient souverainement les faits. Ils ont retenu la preuve de la propriété de la plantation, la correspondance, le travail et la prise en charge des manœuvres, et le versement de 250.000 FCFA sur les bénéfices, qui traduisent un comportement non équivoque de s'associer, l'apport étant symbolisé par la mise à disposition du champ. Cette appréciation échappe au contrôle de la cassation.
+   cites:    art. 864 p.188-188: "act as partners without having formed between themselves one of the companies recognized by this Uniform Act"
+   cites:    art. 867 p.189-189: "The existence of a de facto partnership shall be proved by any means."
+   cites:    Arrêt N° 191/2015, moyen-1 p.2-3: "un comportement non équivoque de s’associer en vue de la création d’une société de fait"
+   cites:    Arrêt N° 191/2015, moyen-1 p.2-3: "le partage des bénéfices et pertes illustré par la remise non contestée de la somme de 250.000 FCFA"
+   decisions: Arrêt N° 191/2015 moyen-1
+   sources:  868, 865, 864, 867
+
+── #44 According to the CCJA, can a company formed under national law convert into a company form provided by the OHADA Uniform Act on commercial companies?
+   expected: Yes (Opinion no. 002/2015): converting from a national form to a uniform-act form is possible, the AUSCGIE applying alone since its entry into force (arts 181 to 188); a mere change of acronym is not a conversion when the features of the form are identical.
+   answer:   Article 188 provides that a company that, after transformation, no longer has one of the company forms provided by the Uniform Act loses its legal personality if it carries on a commercial activity; the CCJA reads this as implying that a national-law company without a form provided by the Uniform Act must undergo a transformation to acquire such a form. According to the CCJA (advisory opinion no. 002/2015), the passage from a national legal form to a uniform-law form is possible and feasible if the articles of association provide for it, even in silence of national law, since the Uniform Act now governs commercial companies. The CCJA also notes that the choice must be among the company forms authorised in the OHADA area.
+   cites:    Avis n°002/2015, texte p.1-16: "Le passage d'une forme juridique du droit national à une forme juridique du droit uniforme OHADA est possible et réalisable si les statuts sociaux l'ont prévu, malgré le silence de la loi nationale"
+   cites:    Avis n°002/2015, texte p.1-16: "choisie impérativement parmi les formes sociétales autorisées dans l'espace OHADA"
+   decisions: Avis n°002/2015 texte
+   rejected: source 3 (not_in_source)
+   sources:  181, 908, 691, 3
+
+── #45 Selon la CCJA, un commissaire aux comptes peut-il certifier des états financiers établis selon le SYSCOA révisé de l'UEMOA plutôt que selon le référentiel comptable OHADA ?
+   expected: Non (avis n° 03/2015) : le système comptable OHADA est le seul applicable dans les États parties, tout autre référentiel est dépourvu de valeur juridique, et le commissaire aux comptes doit refuser la certification. Articles liés : obligation de tenir les livres et d'établir les états financiers selon l'Acte uniforme comptable.
+   answer:   Non. Selon la CCJA (avis n° 03/2015), les états financiers de synthèse doivent être établis « impérativement et exclusivement » selon les modèles de l'Acte uniforme OHADA, et l'intervention du commissaire aux comptes doit se faire sur la base de ces états établis selon le référentiel OHADA. Dans cet avis, la CCJA estime que « tout autre référentiel y étant dépourvu de valeur juridique », et que les documents établis sur d'autres bases doivent faire l'objet d'un refus de certification.
+   cites:    AVIS N° 03/2015, texte p.1-8: "doivent être établis impérativement et exclusivement selon les modèles fixés"
+   cites:    AVIS N° 03/2015, texte p.1-8: "tous documents financiers établis sur d'autres bases devant faire l'objet d'un refus de certification"
+   cites:    AVIS N° 03/2015, texte p.1-8: "tout autre référentiel y étant dépourvu de valeur juridique"
+   decisions: AVIS N° 03/2015 texte, Avis n°002/2015 texte
+   sources:  695, 85, 696
+
+── #46 Can a court of appeal admit an appeal lodged out of time against a judgment on an objection to an order to pay, because its First President granted relief from the time bar?
+   expected: No (judgment no. 100/2015): the 30-day appeal period of art. 15 is not covered by the reference to national law, which provides no relief from the time bar; the CCJA quashed the judgment and declared the appeal inadmissible.
+   answer:   (refused at threshold)
+   sources:  (none: stopped before the LLM)
+
+── #47 Un relevé de compte bancaire établi unilatéralement par la banque suffit-il à fonder une injonction de payer ?
+   expected: Non (arrêt n° 189/2015) : l'injonction de payer suppose une créance certaine, liquide et exigible, et le seul relevé d'un compte courant ne saurait en tenir lieu ; la CCJA casse et rétracte l'ordonnance.
+   answer:   Non. L'article 2 de l'Acte uniforme ouvre l'injonction de payer lorsque la créance a une cause contractuelle ou résulte d'un effet de commerce ou d'un chèque sans provision suffisante, sans mentionner de relevé bancaire. Selon la CCJA (arrêt n° 189/2015), le seul relevé d'un compte courant ne peut servir de fondement à l'injonction, la certitude et la liquidité de la créance faisant défaut. La Cour fonde ce raisonnement sur l'exigence de certitude, de liquidité et d'exigibilité de la créance, que l'article 1er de l'Acte uniforme, cité dans l'arrêt, pose.
+   cites:    art. 2 p.2-2: "La procédure d'injonction de payer peut être introduite lorsque :"
+   cites:    art. 2 p.2-2: "la créance a une cause contractuelle ;"
+   cites:    Arrêt N°189/2015, moyen-1 p.2-2: "le seul relevé d'un compte courant ne saurait servir de fondement à la mise en œuvre de la procédure d'injonction de payer"
+   cites:    Arrêt N°189/2015, moyen-1 p.2-2: "la certitude et la liquidité de la créance faisant défaut"
+   decisions: Arrêt N°189/2015 moyen-1, Arrêt N°009/2016 moyen-1
+   sources:  2, 7, 6
+
+── #48 Can a court of appeal set aside an order to pay based on accepted bills of exchange by calling the debt doubtful, without showing why the bills are invalid?
+   expected: No (judgment no. 009/2016): the CCJA quashed for insufficient reasons under art. 2; on the merits, a bill of exchange is a formal instrument and defences drawn from the underlying relationship cannot be raised against it.
+   answer:   No. According to the CCJA (judgment no. 009/2016), a court of appeal that reverses an injunction order (ordonnance d'injonction de payer) on the basis of accepted bills of exchange, without showing why those bills lack validity, has insufficiently reasoned its decision, and the judgment is quashed. The sources do not include the text of Article 2 of the Uniform Act on simplified recovery procedures, which the decision quotes, so the statutory rule itself cannot be confirmed from the sources.
+   cites:    Arrêt N°009/2016, moyen-1 p.3-3: "qu'en statuant ainsi, le juge d'appel a insuffisamment motivé sa décision"
+   cites:    Arrêt N°009/2016, moyen-1 p.3-3: "il échet de casser l'arrêt attaqué"
+   decisions: Arrêt N°009/2016 moyen-1
+   sources:  763, 333, 734, 59
+
+── #49 L'omission de la date dans un acte de saisie-attribution entraîne-t-elle sa nullité ?
+   expected: Oui (arrêt n° 190/2015) : l'indication de la date est une condition de validité de l'acte de saisie-attribution (art. 157 al. 2) et son défaut entraîne la nullité ; pourvoi rejeté.
+   answer:   Oui, selon la CCJA (arrêt n° 190/2015), l'indication de la date de saisie est une condition de validité de l'acte de saisie-attribution, et son défaut entraîne sa nullité. L'article 157 prévoit que l'acte contient « à peine de nullité » certaines mentions et qu'il indique l'heure de signification, mais le texte source ne mentionne pas expressément la date : la Cour en déduit l'exigence de la date. La Cour a donc validé l'annulation d'un acte de saisie dépourvu de date et d'heure.
+   cites:    Arrêt N° 190/2015, moyen-1 p.2-3: "l'indication de la date de saisie est une condition de validité de l'acte de saisie et que son défaut entraine la nullité de l'acte de saisie"
+   decisions: Arrêt N° 190/2015 moyen-1, Arrêt N°006/2016 moyen-1
+   rejected: source 1 (not_in_source)
+   sources:  157, 160, 313
+
+── #50 In a dispute over an attachment of debts (saisie-attribution), can the summary-proceedings judge appoint a sequestrator?
+   expected: No (judgment no. 101/2015): art. 166 requires the ex parte application procedure for appointing a sequestrator, so the court of appeal breached it; a mere error in the statement of sums is not sanctioned by art. 157.
+   answer:   Under Article 166, when a dispute (contestation) arises, any party may ask the competent court, by requête (ex parte petition), to appoint a séquestre to whom the garnishee pays the seized sums. The sources do not provide a rule for a summary-proceedings judge in a saisie-attribution dispute. According to the CCJA (judgment no. 101/2015), the procedure provided by Article 166 is the ordonnance sur requête, so appointing a séquestre after the référé judge was seised under Article 169 breached Article 166. The CCJA's other judgment (no. 096/2015) concerns a saisie conservatoire and is not decisive on this point.
+   cites:    art. 166 p.33-33: "En cas de contestation, toute partie peut demander à la juridiction compétente, sur requête, la désignation d'un séquestre, à qui le tiers saisi versera les sommes saisies."
+   cites:    Arrêt n°101/2015, moyen-1 p.3-5: "qu’ainsi, la procédure prévue est celle de l’ordonnance sur requête ; qu’en désignant un séquestre suite à la saisine du juge des référés sur le fondement de l’article 169 du même Acte uniforme, la cour d’appel a violé les dispositions précitées"
+   decisions: Arrêt n°101/2015 moyen-1, Arrêt n° 096/2015 moyen-1
+   sources:  166, 78, 171
+
+── #51 Que devient une saisie conservatoire lorsque les ordonnances d'injonction de payer qui la fondaient ont été rétractées et que le créancier n'a pas obtenu de titre exécutoire dans le délai ?
+   expected: Elle est caduque et sa mainlevée doit être ordonnée (arrêt n° 006/2016, art. 61) : faute de procédure engagée pour obtenir un titre exécutoire dans le délai, la saisie tombe.
+   answer:   Les sources ne traitent pas directement de l'effet de la rétractation des ordonnances d'injonction de payer sur la saisie. Selon l'article 61, si la saisie n'a pas été pratiquée avec un titre exécutoire, le créancier doit, dans le mois, introduire une procédure ou accomplir les formalités pour obtenir un titre exécutoire, « à peine de caducité ». Selon la CCJA (arrêt n° 006/2016), qui applique cet article 61, la saisie-conservatoire a été déclarée caduque et sa mainlevée ordonnée.
+   cites:    art. 61 p.12-12: "dans le mois qui suit ladite saisie, à peine de caducité"
+   cites:    Arrêt N°006/2016, dispositif p.3-3: "Déclare la saisie-conservatoire du 20 novembre 2010 caduque, en ordonne la mainlevée"
+   decisions: Arrêt N°006/2016 dispositif, Arrêt N°010/2016 moyen-1
+   sources:  61, 60, 62
+
+── #53 Le commandement aux fins de saisie immobilière doit-il obligatoirement être signifié à la personne même du débiteur ?
+   expected: Non (arrêt n° 099/2015) : l'article 254 impose seulement de respecter les formes de signification du droit interne ; la remise de l'exploit au gardien, au domicile du débiteur, n'est pas irrégulière. Piège : c'est la thèse inverse qui avait été retenue par le jugement cassé.
+   answer:   Non, pas nécessairement. L'article 254 impose, à peine de nullité, que le commandement soit signifié « au débiteur et le cas échéant au tiers détenteur de l'immeuble », sans exiger une signification à personne. Selon la CCJA (arrêt n° 099/2015), ces dispositions n'obligent pas l'huissier à signifier l'acte à personne, mais seulement à respecter les formes prescrites par le droit interne de l'État partie ; une signification au domicile remise au gardien, conforme au droit nigérien, a donc été jugée régulière. Cette solution repose sur le droit interne applicable et ne figure pas dans le texte de l'Acte uniforme.
+   cites:    art. 254 p.49-50: "ce commandement doit être signifié au débiteur et le cas échéant au tiers détenteur de l'immeuble"
+   cites:    Arrêt n° 099/2015, moyen-1 p.2-3: "ne font pas obligation à l'huissier instrumentaire de procéder à la signification de l'acte à personne, mais seulement de respecter les formes prescrites par le doit interne de l'Etat partie"
+   decisions: Arrêt n° 099/2015 moyen-1, Arrêt N° 190/2015 moyen-1
+   sources:  254, 94, 255
+
+── #55 La nullité du contrat principal entraîne-t-elle la nullité de la clause compromissoire qu'il contient ?
+   expected: Non (arrêt n° 097/2015) : la convention d'arbitrage est autonome, la nullité du contrat principal est sans effet sur elle ; une demande de mesures conservatoires ne vaut pas renonciation à l'arbitrage. Acte uniforme sur l'arbitrage non ingéré : réponse par la jurisprudence seule.
+   answer:   (refused at no_valid_citation)
+   decisions: Arrêt n° 097/2015 moyen-1
+   rejected: source 5 (party_argument), source 5 (party_argument)
+   sources:  248, 296, 313, 253
+
+── #56 Can a national supreme court decide an appeal in a dispute over abuse of majority and dividends in a public limited company governed by the OHADA companies Act?
+   expected: No (judgment no. 068/2015): such a case falls within the exclusive jurisdiction of the CCJA under art. 14 of the Treaty; the national supreme court judgment is deemed null and void.
+   answer:   (refused at llm)
+   decisions: Arrêt N° 068/2015 dispositif, Arrêt N°002/2016 competence
+   sources:  734, 147, 635
+
+── #57 La CCJA peut-elle connaître d'un pourvoi contre un arrêt correctionnel prononçant une peine d'emprisonnement lorsque le litige touche à un Acte uniforme ?
+   expected: Non (arrêt n° 188/2015) : l'article 14 alinéa 3 du Traité exclut de sa compétence les décisions appliquant des sanctions pénales ; la Cour se déclare incompétente.
+   answer:   Non. Selon la CCJA (arrêt n° 188/2015), la Cour n’est pas compétente pour examiner, par la voie du recours en cassation, des affaires qui concernent des décisions sur des sanctions pénales, même si elles soulèvent des questions d’application des Actes uniformes. Elle se fonde sur l’article 14 alinéa 3 du Traité, qui exclut les décisions appliquant des sanctions pénales, et s’est déclarée incompétente dans une affaire correctionnelle ayant prononcé une peine d’emprisonnement.
+   cites:    Arrêt N° 188/2015, competence p.2-3: "n’est pas compétente à examiner, par la voie du recours en cassation, des affaires qui, bien que soulevant des questions sur l’application des Actes uniformes et des Règlements prévus au Traité, concernent des décisions sur des sanctions pénales"
+   cites:    Arrêt N° 188/2015, competence p.2-3: "a été rendu en matière correctionnelle et a déclaré le prévenu coupable des faits à lui reprochés et l’a condamné à une peine d’emprisonnement"
+   decisions: Arrêt N° 188/2015 competence, Arrêt N° 068/2015 dispositif
+   sources:  69, 68, 881
+
+── #58 Can a party ask for the recusal of all the judges of the CCJA?
+   expected: No (judgment no. 084/2015): neither the Treaty nor the Rules of procedure provide for the recusal of a judge, let alone all of them; the application, aimed at a denial of justice, is inadmissible.
+   answer:   The sources do not give a general rule, but in one case the CCJA ruled on this point. According to the CCJA (judgment no. 084/2015), the court declared inadmissible a request for the recusal of all the judges of the Court. The articles in the sources (730 to 733) govern recusal of auditors, not judges, so they do not answer the question.
+   cites:    Arrêt Avant-Dire-Droit n° 084/2015, dispositif p.2-3: "Déclare irrecevable la requête aux fins de récusation de tous les juges de la Cour de céans"
+   decisions: Arrêt Avant-Dire-Droit n° 084/2015 dispositif
+   sources:  732, 730, 733, 719
+
+── #59 Un pourvoi qui se borne à critiquer l'appréciation des éléments de la cause par le juge du fond est-il recevable devant la CCJA ?
+   expected: Non (arrêt n° 070/2015) : faute de contenir l'énoncé d'un moyen de cassation au sens de l'article 28 du Règlement de procédure, le pourvoi est irrecevable.
+   answer:   Non. Selon la CCJA (arrêt n° 070/2015), un pourvoi qui critique l’appréciation des éléments de la cause par le juge du fond ne contient aucun moyen de cassation au sens de l’article 28 du Règlement de procédure, et doit donc être déclaré irrecevable. La requête doit indiquer les dispositions des Actes uniformes ou des Règlements dont la violation est invoquée. Le texte de l’article 28 lui-même ne figure pas dans les sources fournies.
+   cites:    Arrêt N° 070/2015, recevabilite p.2-2: "les écritures du requérant, qui critiquent l’appréciation des éléments de la cause par le juge du fond, ne contiennent l’énoncé d’aucun moyen de cassation au sens des dispositions susvisées ; qu’il échet de déclarer le pourvoi irrecevable"
+   cites:    Arrêt N° 070/2015, recevabilite p.2-2: "l'indication des dispositions des Actes uniformes ou des Règlements dont la violation est invoquée"
+   decisions: Arrêt N° 070/2015 recevabilite, Arrêt N° 004/2016 recevabilite
+   sources:  333, 172, 293
+
+── #60 What happens when the appellant withdraws its appeal to the CCJA before the appeal has been served on the respondent?
+   expected: Order no. 008/2015: the Court notes the withdrawal, declares the proceedings extinguished and orders the appellant to pay costs (art. 44 of the Rules of procedure), the respondent having made no counterclaim.
+   answer:   (refused at llm)
+   decisions: Ordonnance N°008/2015/CCJA dispositif
+   sources:  734, 398, 333, 617
+
+── #61 Que se passe-t-il si le créancier qui a obtenu l'inscription provisoire d'une hypothèque conservatoire n'engage ni l'action en validité ni l'action au fond dans le délai fixé ?
+   expected: L'autorisation ne peut être confirmée et l'ordonnance est rétractée (arrêt n° 010/2016, art. 136 de l'Acte uniforme sur les sûretés, non ingéré).
+   answer:   Selon l'article 136 de l'Acte uniforme portant organisation des sûretés, tel que cité par la CCJA dans l'arrêt n° 010/2016, la décision qui autorise l'hypothèque conservatoire fixe un délai à peine de caducité de l'autorisation, et si le créancier enfreint ce délai, la décision peut être rétractée par la juridiction qui a autorisé l'hypothèque. La CCJA a jugé que la banque, qui n'avait engagé aucune des deux actions dans le délai imparti, n'avait pas fait une bonne application de cet article, et elle a cassé l'arrêt attaqué. Les sources ne reproduisent pas le texte de l'article 136 lui-même, qui n'est connu ici que par la citation faite dans cette décision.
+   cites:    Arrêt N°010/2016, moyen-1 p.2-3: "si le créancier enfreint les dispositions de l’alinéa précédent, la décision peut être rétractée par la juridiction qui a autorisé l’hypothèque"
+   cites:    Arrêt N°010/2016, moyen-1 p.2-3: "la SGBCI n’a entrepris aucune des deux actions prescrites, dans le délai imparti"
+   decisions: Arrêt N°010/2016 moyen-1, Arrêt N° 001/2016 dispositif
+   rejected: source 4 (not_in_source)
+   sources:  294, 61, 60
+
+── #62 Is a judgment adequately reasoned when, in the same reasoning, it holds the debt to be uncertain and the recovery action inadmissible?
+   expected: No (judgment no. 003/2016): those are contradictory grounds amounting to a lack of reasons, and the judgment is quashed.
+   answer:   No. According to the CCJA (judgment no. 003/2016), contradictory reasoning is equivalent to a lack of reasoning. The court held that a ruling which, in the same reasoning, found the debt uncertain and the recovery action inadmissible had "manifestement usé de motifs contraires équivalant à une absence de motifs", and quashed it. The sources contain no statutory article on the duty to give reasons, so this rests on the court's decision alone, not on the text of the law.
+   cites:    Arrêt N°003/2016, moyen-1 p.2-2: "l'arrêt querellé a manifestement usé de motifs contraires équivalant à une absence de motifs"
+   decisions: Arrêt N°003/2016 moyen-1, Arrêt N°009/2016 moyen-1
+   sources:  333, 5, 171
+
+═══ Summary ═══
+In-document     correct 30/32 (94%)  wrong article 1  missed: threshold 1  errors 0
+                misses with an expected article in the sources: 0/2 (generation misses; the rest are retrieval misses)
+Out-of-document refused 10/10 (100%): llm 6, threshold 4  answered 0  errors 0
+Case law        cites the decision 14/20  article only 2  other decision 0  wrong article 0  missed: threshold 1, no_valid_citation 1, llm 2  errors 0
+Attribution     14/14 answers citing a decision name the court and the decision
+Avis as judgment 0/2 answers citing an avis say the court judged or ruled (0 is right)
+Noise           0/31 answered statute questions cite a decision; 0 out-of-document questions answered from a decision
+Basis           in_document:statute 31, case_law:mixed 5, case_law:case_law 9, case_law:statute 2
+By category × language (success: in-doc cites the article, out-of-doc refused, case law cites the decision): in_document/fr 16/17  in_document/en 14/15  out_of_document/en 5/5  out_of_document/fr 5/5  case_law/fr 9/10  case_law/en 5/10
+Language        47/47 answers in the language of the question
+Latency         mean 4334ms  p50 3475ms  p95 8572ms
+Cost            total $0.04757  mean per LLM call $0.00085  (56 LLM calls, 0 without a price in prices.ts)
+Models          claude-haiku-5-5 56
+
+Wrote eval/results/2026-11-30-answers-quota_floor-0.65.json

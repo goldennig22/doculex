@@ -1,0 +1,103 @@
+◇ injected env (0) from .env
+#1 fr same art. 2,6,7,8 rank=6  [59f, 1f, 30f, 13f, 7e]
+    → What are the conditions required for a natural person to have the status of trader (commerçant) under the OHADA Uniform Act on General Commercial Law?
+#2 en cross art. 60 rank=1  [60f, 59f, 34f, 72f, 35f]
+    → Selon l'Acte uniforme OHADA portant sur le droit commercial général, quelles sont les conséquences juridiques lorsqu'une personne soumise à immatriculation omet de s'immatriculer au Registre du commerce et du crédit mobilier (RCCM) dans les délais prescrits ?
+#3 fr same art. 44 rank=2  [60f, 44f, 59f, 45f, 53f]
+    → What is the time limit within which a natural person having the status of trader must apply for registration in the RCCM after commencing their business activity?
+#4 en cross art. 30 rank=1  [30f, 65f, 31f, 64f, 33f]
+    → Comment l'AUDCG définit-il le statut d'« entreprenant », et quelles sont les règles relatives aux seuils de chiffre d'affaires annuel ?
+#5 fr same art. 44 rank=1  [44f, 52f, 48f, 45f, 53f]
+    → What are the minimum mandatory particulars that the application for registration of a natural person in the RCCM must contain?
+#6 en cross art. 59 rank=1  [59f, 60f, 61f, 64f, 51f]
+    → Quelle présomption l'article 59 de l'Acte uniforme relatif au droit commercial général (AUDCG) établit-il à l'égard de toute personne immatriculée au Registre du commerce et du crédit mobilier (RCCM) ?
+#7 fr same art. 7 rank=1  [7f, 1e, 59f, 6f, 2f]
+    → Can an unemancipated minor have the status of a trader or carry out commercial acts under the OHADA Uniform Act on General Commercial Law?
+#8 en cross art. 7 rank=1  [7f, 59f, 9e, 2f, 868e]
+    → Dans quelles conditions précises le conjoint d'un commerçant acquiert-il la qualité de commerçant au sens de l'AUDCG ?
+#9 fr cross art. 181,374,375 rank=1  [374e, 882e, 215e, 235e, 375e]
+    → What are the conditions and the majorities required for the transformation of a private limited liability company (SARL) into another form of company under the OHADA Uniform Act on Commercial Companies and Economic Interest Groupings (AUDSCGIE)?
+#10 en same art. 311 rank=2  [376e, 311e, 309e, 914e, 368e]
+    → Quel est le capital social minimum requis pour constituer une société à responsabilité limitée (SARL) en vertu du droit des sociétés de l'OHADA ?
+#11 fr cross art. 13 rank=7  [13f, 876e, 46f, 14f, 1e]
+    → What are the mandatory provisions that must appear in the articles of association of a commercial company under Article 13 of the OHADA Uniform Act on Commercial Companies and Economic Interest Groupings (AUDSCGIE)?
+#12 en same art. 28 rank=1  [28e, 31e, 29e, 33e, 30e]
+    → Quelle est la durée maximale pour laquelle une société commerciale peut être constituée en vertu de l'Acte uniforme de l'OHADA relatif au droit des sociétés commerciales ?
+#13 fr cross art. 161,165 rank=2  [169e, 161e, 879e, 331e, 740e]
+    → What are the rules applicable to the liability of corporate officers (dirigeants sociaux) for misconduct committed in the performance of their duties?
+#16 fr same art. 45,47,63 rank=1  [63f, 45f, 47f, 89f, 156r]
+    → In what time limit must the sworn declaration be supplemented by an extract from the criminal record?
+#17 en cross art. 45,47,63 rank=2  [89f, 63f, 39f, 901e, 614e]
+    → Dans quel délai la déclaration sous serment doit-elle être complétée par un extrait du casier judiciaire ?
+#18 fr same art. 18 rank=1  [18f, 17f, 21f, 22f, 29f]
+    → Is the limitation period calculated in days or in hours?
+#19 fr same art. 9 rank=1  [9f, 10f, 8f, 30f, 103f]
+    → Can a notary or a bailiff engage in a commercial activity?
+#20 fr same art. 10 rank=1  [10f, 9f, 11f, 8f, 6f]
+    → Does a sentence of three months' imprisonment without suspension (sans sursis) for an offence against property (délit contre les biens) prevent a person from engaging in trade?
+#21 en same art. 311 rank=1  [311e, 309e, 56e, 363e, 367e]
+    → Quelle est la valeur nominale minimale d'une action dans une société à responsabilité limitée ?
+#22 en same art. 25 rank=1  [25e, 103e, 26e, 262e, 24e]
+    → Peut-on avoir pour siège social une simple boîte postale ?
+#23 fr cross art. 28 rank=5  [420e, 496e, 29f, 1f, 28e]
+    → Can a commercial company be incorporated for a term of one hundred years?
+#24 en same art. 374,375 rank=1  [375e, 691e, 374e, 265e, 187e]
+    → Quel rapport est requis avant qu'une société à responsabilité limitée puisse être transformée ?
+#25 en cross art. 16 rank=1  [16f, 33f, 332e, 29f, 301f]
+    → Quel est le délai de prescription applicable aux obligations entre commerçants ?
+#32 fr same art. 135 rank=2  [1f, 135f, 137f, 148f, 136f]
+    → How does the Uniform Act define the "fonds de commerce"?
+#33 en cross art. 123 rank=1  [123f, 124f, 127f, 126f, 130f]
+    → Combien de temps un locataire doit-il avoir exploité le fonds de commerce avant d'acquérir le droit au renouvellement d'un bail commercial ?
+#34 fr same art. 258 rank=1  [258f, 283f, 259f, 257f, 256f]
+    → In what time limit must the buyer notify the seller of an apparent lack of conformity on the day of delivery?
+#35 en cross art. 31 rank=1  [31f, 30f, 32f, 62f, 64f]
+    → Quel livre un entrepreneur individuel (entreprenant) doit-il tenir au jour le jour pour son activité ?
+#36 fr cross art. 387 rank=3  [95e, 311e, 387e, 824e, 750e]
+    → What is the minimum share capital of a public limited company (société anonyme) that does not make a public offering of securities (appel public à l'épargne)?
+#37 en same art. 416 rank=5  [429e, 453e, 454e, 435e, 416e]
+    → Combien de membres le conseil d'administration d'une société anonyme peut-il comporter ?
+#38 fr cross art. 309 rank=11  [5e, 560e, 561e, 60e, 385e]
+    → Can a SARL be formed by a single person?
+#39 en same art. 200 rank=4  [862e, 253e, 184e, 200e, 736e]
+    → Quels sont les événements qui mettent fin à une société commerciale ?
+#40 fr cross art. 869 rank=4  [885e, 35f, 4e, 869e, 876e]
+    → What is a groupement d'intérêt économique, and what is its purpose?
+#43 fr ? art. 864 rank=2  [868e, 864e, 865e, 867e, 866e]
+    → How does the CCJA assess the existence of a de facto partnership (société de fait) between two persons who jointly operate a plantation?
+#44 en ? art. 181,182,183,184,185,186,187,188 rank=6  [3e, 1e, 919e, 906e, 920e]
+    → Selon la CCJA, une société constituée en vertu du droit national peut-elle se transformer en une forme sociétaire prévue par l'Acte uniforme de l'OHADA relatif au droit des sociétés commerciales et du groupement d'intérêt économique ?
+#45 fr same art. 13,15 rank=1  [15f, 711e, 85e, 710e, 137e]
+    → According to the CCJA, can a statutory auditor certify financial statements prepared under the revised SYSCOA of the UEMOA rather than under the OHADA accounting framework?
+#46 en cross art. 15 rank=1  [15r, 9r, 260e, 301r, 5r]
+    → Une cour d'appel peut-elle recevoir un appel formé hors délai contre un jugement statuant sur opposition à une injonction de payer, dès lors que son premier président a accordé un relevé de forclusion ?
+#47 fr same art. 1 rank=10  [7r, 6r, 8r, 161r, 5r]
+    → Is a bank statement drawn up unilaterally by the bank sufficient to ground an injunction to pay (injonction de payer)?
+#48 en cross art. 2 rank=42  [260e, 5r, 16r, 763e, 333r]
+    → La cour d'appel peut-elle infirmer une ordonnance portant injonction de payer fondée sur des lettres de change acceptées, en qualifiant la créance de douteuse, sans démontrer en quoi les lettres de change sont invalides ?
+#49 fr same art. 157 rank=2  [160r, 157r, 155r, 297r, 311r]
+    → Does the omission of the date in a seizure-attribution deed (acte de saisie-attribution) result in its nullity?
+#50 en cross art. 166,169 rank=1  [166r, 78r, 171r, 154r, 155r]
+    → Dans un litige portant sur une saisie-attribution de créances, le juge des référés peut-il désigner un séquestre ?
+#51 fr same art. 61 rank=3  [17r, 6r, 61r, 60r, 62r]
+    → What becomes of a conservatory attachment when the orders for payment on which it was based have been set aside and the creditor has not obtained an enforceable title within the prescribed time limit?
+#52 en cross art. 300,301 rank=1  [301r, 300r, 172r, 298r, 293r]
+    → Dans une saisie immobilière, quand une décision peut-elle faire l'objet d'un appel, et que doit contenir l'acte d'appel ?
+#53 fr same art. 254 rank=1  [254r, 94r, 256r, 255r, 258r]
+    → Must the notice of seizure (commandement aux fins de saisie immobilière) necessarily be served on the debtor in person?
+#54 en cross art. 49 rank=6  [10r, 734e, 301r, 333r, 15r]
+    → Quel est le délai de recours contre une ordonnance du juge de l'exécution, à partir de quand ce délai court-il, et l'ordonnance doit-elle être signifiée à personne au débiteur ?
+
+44 questions with an expected article. Cells: Hit@3 · Hit@5 of the expected article among the ranked articles. same/cross: the question in the language of the Act that answers it, or the other.
+
+| Configuration | All | Same language | Cross-language | Cross, FR question | Cross, EN question |
+| --- | --- | --- | --- | --- | --- |
+| vector only (v1) | 37/44 · 41/44 | 20/22 · 21/22 | 15/20 · 18/20 | 5/7 · 6/7 | 10/13 · 12/13 |
+| hybrid, question in both languages, w=0.5 | 31/44 · 38/44 | 18/22 · 21/22 | 13/20 · 16/20 | 4/7 · 5/7 | 9/13 · 11/13 |
+| hybrid, question in its language, w=0.5 | 33/44 · 39/44 | 18/22 · 21/22 | 14/20 · 17/20 | 4/7 · 6/7 | 10/13 · 11/13 |
+| hybrid + translation, w=0.25 | 34/44 · 39/44 | 19/22 · 21/22 | 14/20 · 16/20 | 3/7 · 5/7 | 11/13 · 11/13 |
+| hybrid + translation, w=0.5 | 33/44 · 37/44 | 18/22 · 20/22 | 14/20 · 16/20 | 3/7 · 5/7 | 11/13 · 11/13 |
+| hybrid + translation, w=1 | 29/44 · 36/44 | 16/22 · 19/22 | 12/20 · 16/20 | 2/7 · 5/7 | 10/13 · 11/13 |
+
+Translation (cheapest model): 44/44 usable, 0 failed, 0 unusable; latency p50 782 ms, p95 2097 ms, max 2447 ms; cost $0.00221 total, $0.000050 per question
+Written: eval/results/2026-11-30-hybrid-translation.json

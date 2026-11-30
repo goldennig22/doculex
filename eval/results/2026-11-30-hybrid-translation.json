@@ -1,0 +1,2182 @@
+{
+  "configs": [
+    "vector only (v1)",
+    "hybrid, question in both languages, w=0.5",
+    "hybrid, question in its language, w=0.5",
+    "hybrid + translation, w=0.25",
+    "hybrid + translation, w=0.5",
+    "hybrid + translation, w=1"
+  ],
+  "translations": [
+    {
+      "id": 1,
+      "question": "Quelles sont les conditions requises pour qu'une personne physique ait la qualité de commerçant selon l'Acte uniforme sur le droit commercial généra ?",
+      "translation": {
+        "text": "What are the conditions required for a natural person to have the status of trader (commerçant) under the OHADA Uniform Act on General Commercial Law?",
+        "lang": "en",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 1000,
+        "inputTokens": 129,
+        "outputTokens": 48,
+        "costUsd": 0.000036899999999999996
+      }
+    },
+    {
+      "id": 2,
+      "question": "Under the OHADA Uniform Act on General Commercial Law, what are the legal consequences if a person subject to registration fails to register in the Trade and Personal Property Rights Register (RCCM) within the prescribed time limits?",
+      "translation": {
+        "text": "Selon l'Acte uniforme OHADA portant sur le droit commercial général, quelles sont les conséquences juridiques lorsqu'une personne soumise à immatriculation omet de s'immatriculer au Registre du commerce et du crédit mobilier (RCCM) dans les délais prescrits ?",
+        "lang": "fr",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 978,
+        "inputTokens": 147,
+        "outputTokens": 106,
+        "costUsd": 0.0000677
+      }
+    },
+    {
+      "id": 3,
+      "question": "Quel est le délai dans lequel une personne physique ayant la qualité de commerçant doit requérir son immatriculation au RCCM après le début de son exploitation ?",
+      "translation": {
+        "text": "What is the time limit within which a natural person having the status of trader must apply for registration in the RCCM after commencing their business activity?",
+        "lang": "en",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 750,
+        "inputTokens": 129,
+        "outputTokens": 41,
+        "costUsd": 0.0000334
+      }
+    },
+    {
+      "id": 4,
+      "question": "How does the AUDCG define the status of an \"Entreprenant\", and what are the rules regarding the annual turnover thresholds?",
+      "translation": {
+        "text": "Comment l'AUDCG définit-il le statut d'« entreprenant », et quelles sont les règles relatives aux seuils de chiffre d'affaires annuel ?",
+        "lang": "fr",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 898,
+        "inputTokens": 114,
+        "outputTokens": 60,
+        "costUsd": 0.0000414
+      }
+    },
+    {
+      "id": 5,
+      "question": "Quelles sont les mentions obligatoires minimales que doit contenir la demande d'immatriculation d'une personne physique au RCCM ?",
+      "translation": {
+        "text": "What are the minimum mandatory particulars that the application for registration of a natural person in the RCCM must contain?",
+        "lang": "en",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 679,
+        "inputTokens": 121,
+        "outputTokens": 36,
+        "costUsd": 0.0000301
+      }
+    },
+    {
+      "id": 6,
+      "question": "What presumption is established by Article 59 of the AUDCG regarding any person registered in the Trade and Personal Property Rights Register (RCCM)?",
+      "translation": {
+        "text": "Quelle présomption l'article 59 de l'Acte uniforme relatif au droit commercial général (AUDCG) établit-il à l'égard de toute personne immatriculée au Registre du commerce et du crédit mobilier (RCCM) ?",
+        "lang": "fr",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 2447,
+        "inputTokens": 122,
+        "outputTokens": 459,
+        "costUsd": 0.0002417
+      }
+    },
+    {
+      "id": 7,
+      "question": "Le mineur non émancipé peut-il avoir la qualité de commerçant ou effectuer des actes de commerce selon l'Acte uniforme sur le droit commercial généra ?",
+      "translation": {
+        "text": "Can an unemancipated minor have the status of a trader or carry out commercial acts under the OHADA Uniform Act on General Commercial Law?",
+        "lang": "en",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 745,
+        "inputTokens": 135,
+        "outputTokens": 49,
+        "costUsd": 0.000038
+      }
+    },
+    {
+      "id": 8,
+      "question": "Under what specific conditions does the spouse of a merchant acquire the status of a merchant under the AUDCG?",
+      "translation": {
+        "text": "Dans quelles conditions précises le conjoint d'un commerçant acquiert-il la qualité de commerçant au sens de l'AUDCG ?",
+        "lang": "fr",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 732,
+        "inputTokens": 109,
+        "outputTokens": 53,
+        "costUsd": 0.0000374
+      }
+    },
+    {
+      "id": 9,
+      "question": "Quelles sont les conditions et les majorités requises pour la transformation d'une société à responsabilité limitée (SARL) en une autre forme de société selon l'AUDSCGIE ?",
+      "translation": {
+        "text": "What are the conditions and the majorities required for the transformation of a private limited liability company (SARL) into another form of company under the OHADA Uniform Act on Commercial Companies and Economic Interest Groupings (AUDSCGIE)?",
+        "lang": "en",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 854,
+        "inputTokens": 136,
+        "outputTokens": 79,
+        "costUsd": 0.0000531
+      }
+    },
+    {
+      "id": 10,
+      "question": "What is the minimum registered capital required to form a private limited company (SARL) under OHADA company law?",
+      "translation": {
+        "text": "Quel est le capital social minimum requis pour constituer une société à responsabilité limitée (SARL) en vertu du droit des sociétés de l'OHADA ?",
+        "lang": "fr",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 822,
+        "inputTokens": 104,
+        "outputTokens": 57,
+        "costUsd": 0.0000389
+      }
+    },
+    {
+      "id": 11,
+      "question": "Quelles sont les mentions obligatoires devant figurer dans les statuts d'une société commerciale selon l'article 13 de l'AUDSCGIE ?",
+      "translation": {
+        "text": "What are the mandatory provisions that must appear in the articles of association of a commercial company under Article 13 of the OHADA Uniform Act on Commercial Companies and Economic Interest Groupings (AUDSCGIE)?",
+        "lang": "en",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 887,
+        "inputTokens": 128,
+        "outputTokens": 76,
+        "costUsd": 0.000050799999999999995
+      }
+    },
+    {
+      "id": 12,
+      "question": "What is the maximum duration for which a commercial company can be set up under OHADA company law?",
+      "translation": {
+        "text": "Quelle est la durée maximale pour laquelle une société commerciale peut être constituée en vertu de l'Acte uniforme de l'OHADA relatif au droit des sociétés commerciales ?",
+        "lang": "fr",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 1979,
+        "inputTokens": 100,
+        "outputTokens": 337,
+        "costUsd": 0.0001785
+      }
+    },
+    {
+      "id": 13,
+      "question": "Quelles sont les règles applicables en matière de responsabilité des dirigeants sociaux en cas de faute commise dans l'exercice de leurs fonctions ?",
+      "translation": {
+        "text": "What are the rules applicable to the liability of corporate officers (dirigeants sociaux) for misconduct committed in the performance of their duties?",
+        "lang": "en",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 814,
+        "inputTokens": 129,
+        "outputTokens": 47,
+        "costUsd": 0.0000364
+      }
+    },
+    {
+      "id": 16,
+      "question": "Dans quel délai la déclaration sur l'honneur doit-elle être complétée par un extrait de casier judiciaire ?",
+      "translation": {
+        "text": "In what time limit must the sworn declaration be supplemented by an extract from the criminal record?",
+        "lang": "en",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 697,
+        "inputTokens": 116,
+        "outputTokens": 31,
+        "costUsd": 0.0000271
+      }
+    },
+    {
+      "id": 17,
+      "question": "Within how many days must the sworn statement be completed by a criminal record extract?",
+      "translation": {
+        "text": "Dans quel délai la déclaration sous serment doit-elle être complétée par un extrait du casier judiciaire ?",
+        "lang": "fr",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 810,
+        "inputTokens": 97,
+        "outputTokens": 42,
+        "costUsd": 0.0000307
+      }
+    },
+    {
+      "id": 18,
+      "question": "La prescription se compte-t-elle par jours ou par heures ?",
+      "translation": {
+        "text": "Is the limitation period calculated in days or in hours?",
+        "lang": "en",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 695,
+        "inputTokens": 95,
+        "outputTokens": 19,
+        "costUsd": 0.000019
+      }
+    },
+    {
+      "id": 19,
+      "question": "Un notaire ou un huissier peut-il exercer une activité commerciale ?",
+      "translation": {
+        "text": "Can a notary or a bailiff engage in a commercial activity?",
+        "lang": "en",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 669,
+        "inputTokens": 100,
+        "outputTokens": 23,
+        "costUsd": 0.0000215
+      }
+    },
+    {
+      "id": 20,
+      "question": "Une condamnation à trois mois d'emprisonnement sans sursis pour un délit contre les biens empêche-t-elle d'exercer le commerce ?",
+      "translation": {
+        "text": "Does a sentence of three months' imprisonment without suspension (sans sursis) for an offence against property (délit contre les biens) prevent a person from engaging in trade?",
+        "lang": "en",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 855,
+        "inputTokens": 126,
+        "outputTokens": 56,
+        "costUsd": 0.000040600000000000004
+      }
+    },
+    {
+      "id": 21,
+      "question": "What is the minimum face value of a share in a private limited company?",
+      "translation": {
+        "text": "Quelle est la valeur nominale minimale d'une action dans une société à responsabilité limitée ?",
+        "lang": "fr",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 713,
+        "inputTokens": 91,
+        "outputTokens": 36,
+        "costUsd": 0.0000271
+      }
+    },
+    {
+      "id": 22,
+      "question": "Can a company's registered office be just a postal address?",
+      "translation": {
+        "text": "Peut-on avoir pour siège social une simple boîte postale ?",
+        "lang": "fr",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 690,
+        "inputTokens": 88,
+        "outputTokens": 25,
+        "costUsd": 0.0000213
+      }
+    },
+    {
+      "id": 23,
+      "question": "Une société commerciale peut-elle être constituée pour une durée de cent ans ?",
+      "translation": {
+        "text": "Can a commercial company be incorporated for a term of one hundred years?",
+        "lang": "en",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 792,
+        "inputTokens": 101,
+        "outputTokens": 24,
+        "costUsd": 0.000022100000000000002
+      }
+    },
+    {
+      "id": 24,
+      "question": "Which report is needed before a private limited company can be transformed?",
+      "translation": {
+        "text": "Quel rapport est requis avant qu'une société à responsabilité limitée puisse être transformée ?",
+        "lang": "fr",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 761,
+        "inputTokens": 91,
+        "outputTokens": 36,
+        "costUsd": 0.0000271
+      }
+    },
+    {
+      "id": 25,
+      "question": "What is the limitation period for obligations between traders?",
+      "translation": {
+        "text": "Quel est le délai de prescription applicable aux obligations entre commerçants ?",
+        "lang": "fr",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 700,
+        "inputTokens": 88,
+        "outputTokens": 29,
+        "costUsd": 0.0000233
+      }
+    },
+    {
+      "id": 32,
+      "question": "Comment l'Acte uniforme définit-il le fonds de commerce ?",
+      "translation": {
+        "text": "How does the Uniform Act define the \"fonds de commerce\"?",
+        "lang": "en",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 681,
+        "inputTokens": 99,
+        "outputTokens": 23,
+        "costUsd": 0.0000214
+      }
+    },
+    {
+      "id": 33,
+      "question": "How long must a tenant have operated the business before acquiring the right to renew a commercial lease?",
+      "translation": {
+        "text": "Combien de temps un locataire doit-il avoir exploité le fonds de commerce avant d'acquérir le droit au renouvellement d'un bail commercial ?",
+        "lang": "fr",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 782,
+        "inputTokens": 102,
+        "outputTokens": 57,
+        "costUsd": 0.000038700000000000006
+      }
+    },
+    {
+      "id": 34,
+      "question": "Dans quel délai l'acheteur doit-il dénoncer au vendeur un défaut de conformité apparent le jour de la livraison ?",
+      "translation": {
+        "text": "In what time limit must the buyer notify the seller of an apparent lack of conformity on the day of delivery?",
+        "lang": "en",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 791,
+        "inputTokens": 121,
+        "outputTokens": 36,
+        "costUsd": 0.0000301
+      }
+    },
+    {
+      "id": 35,
+      "question": "What book must an entreprenant keep day by day for their activity?",
+      "translation": {
+        "text": "Quel livre un entrepreneur individuel (entreprenant) doit-il tenir au jour le jour pour son activité ?",
+        "lang": "fr",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 819,
+        "inputTokens": 92,
+        "outputTokens": 44,
+        "costUsd": 0.000031200000000000006
+      }
+    },
+    {
+      "id": 36,
+      "question": "Quel est le capital social minimum d'une société anonyme qui ne fait pas appel public à l'épargne ?",
+      "translation": {
+        "text": "What is the minimum share capital of a public limited company (société anonyme) that does not make a public offering of securities (appel public à l'épargne)?",
+        "lang": "en",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 712,
+        "inputTokens": 111,
+        "outputTokens": 47,
+        "costUsd": 0.0000346
+      }
+    },
+    {
+      "id": 37,
+      "question": "How many members can the board of directors of a public limited company have?",
+      "translation": {
+        "text": "Combien de membres le conseil d'administration d'une société anonyme peut-il comporter ?",
+        "lang": "fr",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 659,
+        "inputTokens": 90,
+        "outputTokens": 33,
+        "costUsd": 0.0000255
+      }
+    },
+    {
+      "id": 38,
+      "question": "Une SARL peut-elle être constituée par une seule personne ?",
+      "translation": {
+        "text": "Can a SARL be formed by a single person?",
+        "lang": "en",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 664,
+        "inputTokens": 95,
+        "outputTokens": 16,
+        "costUsd": 0.0000175
+      }
+    },
+    {
+      "id": 39,
+      "question": "What events bring a commercial company to an end?",
+      "translation": {
+        "text": "Quels sont les événements qui mettent fin à une société commerciale ?",
+        "lang": "fr",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 642,
+        "inputTokens": 86,
+        "outputTokens": 26,
+        "costUsd": 0.0000216
+      }
+    },
+    {
+      "id": 40,
+      "question": "Qu'est-ce qu'un groupement d'intérêt économique et quel est son objet ?",
+      "translation": {
+        "text": "What is a groupement d'intérêt économique, and what is its purpose?",
+        "lang": "en",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 647,
+        "inputTokens": 105,
+        "outputTokens": 25,
+        "costUsd": 0.000023
+      }
+    },
+    {
+      "id": 43,
+      "question": "Comment la CCJA apprécie-t-elle l'existence d'une société de fait entre deux personnes qui exploitent ensemble une plantation ?",
+      "translation": {
+        "text": "How does the CCJA assess the existence of a de facto partnership (société de fait) between two persons who jointly operate a plantation?",
+        "lang": "en",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 660,
+        "inputTokens": 124,
+        "outputTokens": 43,
+        "costUsd": 0.0000339
+      }
+    },
+    {
+      "id": 44,
+      "question": "According to the CCJA, can a company formed under national law convert into a company form provided by the OHADA Uniform Act on commercial companies?",
+      "translation": {
+        "text": "Selon la CCJA, une société constituée en vertu du droit national peut-elle se transformer en une forme sociétaire prévue par l'Acte uniforme de l'OHADA relatif au droit des sociétés commerciales et du groupement d'intérêt économique ?",
+        "lang": "fr",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 1000,
+        "inputTokens": 116,
+        "outputTokens": 92,
+        "costUsd": 0.000057600000000000004
+      }
+    },
+    {
+      "id": 45,
+      "question": "Selon la CCJA, un commissaire aux comptes peut-il certifier des états financiers établis selon le SYSCOA révisé de l'UEMOA plutôt que selon le référentiel comptable OHADA ?",
+      "translation": {
+        "text": "According to the CCJA, can a statutory auditor certify financial statements prepared under the revised SYSCOA of the UEMOA rather than under the OHADA accounting framework?",
+        "lang": "en",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 793,
+        "inputTokens": 147,
+        "outputTokens": 60,
+        "costUsd": 0.0000447
+      }
+    },
+    {
+      "id": 46,
+      "question": "Can a court of appeal admit an appeal lodged out of time against a judgment on an objection to an order to pay, because its First President granted relief from the time bar?",
+      "translation": {
+        "text": "Une cour d'appel peut-elle recevoir un appel formé hors délai contre un jugement statuant sur opposition à une injonction de payer, dès lors que son premier président a accordé un relevé de forclusion ?",
+        "lang": "fr",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 2323,
+        "inputTokens": 123,
+        "outputTokens": 393,
+        "costUsd": 0.0002088
+      }
+    },
+    {
+      "id": 47,
+      "question": "Un relevé de compte bancaire établi unilatéralement par la banque suffit-il à fonder une injonction de payer ?",
+      "translation": {
+        "text": "Is a bank statement drawn up unilaterally by the bank sufficient to ground an injunction to pay (injonction de payer)?",
+        "lang": "en",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 847,
+        "inputTokens": 115,
+        "outputTokens": 45,
+        "costUsd": 0.000034
+      }
+    },
+    {
+      "id": 48,
+      "question": "Can a court of appeal set aside an order to pay based on accepted bills of exchange by calling the debt doubtful, without showing why the bills are invalid?",
+      "translation": {
+        "text": "La cour d'appel peut-elle infirmer une ordonnance portant injonction de payer fondée sur des lettres de change acceptées, en qualifiant la créance de douteuse, sans démontrer en quoi les lettres de change sont invalides ?",
+        "lang": "fr",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 2097,
+        "inputTokens": 123,
+        "outputTokens": 406,
+        "costUsd": 0.0002153
+      }
+    },
+    {
+      "id": 49,
+      "question": "L'omission de la date dans un acte de saisie-attribution entraîne-t-elle sa nullité ?",
+      "translation": {
+        "text": "Does the omission of the date in a seizure-attribution deed (acte de saisie-attribution) result in its nullity?",
+        "lang": "en",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 705,
+        "inputTokens": 109,
+        "outputTokens": 40,
+        "costUsd": 0.0000309
+      }
+    },
+    {
+      "id": 50,
+      "question": "In a dispute over an attachment of debts (saisie-attribution), can the summary-proceedings judge appoint a sequestrator?",
+      "translation": {
+        "text": "Dans un litige portant sur une saisie-attribution de créances, le juge des référés peut-il désigner un séquestre ?",
+        "lang": "fr",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 846,
+        "inputTokens": 116,
+        "outputTokens": 44,
+        "costUsd": 0.000033600000000000004
+      }
+    },
+    {
+      "id": 51,
+      "question": "Que devient une saisie conservatoire lorsque les ordonnances d'injonction de payer qui la fondaient ont été rétractées et que le créancier n'a pas obtenu de titre exécutoire dans le délai ?",
+      "translation": {
+        "text": "What becomes of a conservatory attachment when the orders for payment on which it was based have been set aside and the creditor has not obtained an enforceable title within the prescribed time limit?",
+        "lang": "en",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 815,
+        "inputTokens": 148,
+        "outputTokens": 58,
+        "costUsd": 0.000043799999999999994
+      }
+    },
+    {
+      "id": 52,
+      "question": "In a real-property seizure, when can a decision be appealed, and what must the notice of appeal contain?",
+      "translation": {
+        "text": "Dans une saisie immobilière, quand une décision peut-elle faire l'objet d'un appel, et que doit contenir l'acte d'appel ?",
+        "lang": "fr",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 781,
+        "inputTokens": 105,
+        "outputTokens": 53,
+        "costUsd": 0.000037
+      }
+    },
+    {
+      "id": 53,
+      "question": "Le commandement aux fins de saisie immobilière doit-il obligatoirement être signifié à la personne même du débiteur ?",
+      "translation": {
+        "text": "Must the notice of seizure (commandement aux fins de saisie immobilière) necessarily be served on the debtor in person?",
+        "lang": "en",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 725,
+        "inputTokens": 116,
+        "outputTokens": 42,
+        "costUsd": 0.0000326
+      }
+    },
+    {
+      "id": 54,
+      "question": "How long is the time limit to appeal an order of the enforcement judge, when does it start, and must the order be served on the debtor in person?",
+      "translation": {
+        "text": "Quel est le délai de recours contre une ordonnance du juge de l'exécution, à partir de quand ce délai court-il, et l'ordonnance doit-elle être signifiée à personne au débiteur ?",
+        "lang": "fr",
+        "model": "claude-haiku-5-5",
+        "latencyMs": 892,
+        "inputTokens": 114,
+        "outputTokens": 72,
+        "costUsd": 0.0000474
+      }
+    }
+  ],
+  "grades": {
+    "vector only (v1)": [
+      {
+        "id": 1,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 2,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 3,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 2
+      },
+      {
+        "id": 4,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 5,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 6,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 7,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 8,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 9,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 10,
+        "language": "en",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 11,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 12,
+        "language": "en",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 13,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 4
+      },
+      {
+        "id": 16,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 17,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 4
+      },
+      {
+        "id": 18,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 19,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 20,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 21,
+        "language": "en",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 22,
+        "language": "en",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 23,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 24,
+        "language": "en",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 25,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 32,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 33,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 34,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 35,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 36,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 2
+      },
+      {
+        "id": 37,
+        "language": "en",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 38,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 10
+      },
+      {
+        "id": 39,
+        "language": "en",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 40,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 43,
+        "language": "fr",
+        "crossing": null,
+        "rank": 3
+      },
+      {
+        "id": 44,
+        "language": "en",
+        "crossing": null,
+        "rank": 1
+      },
+      {
+        "id": 45,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 5
+      },
+      {
+        "id": 46,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 47,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 10
+      },
+      {
+        "id": 48,
+        "language": "en",
+        "crossing": "cross",
+        "rank": null
+      },
+      {
+        "id": 49,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 50,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 51,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 52,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 53,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 54,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 4
+      }
+    ],
+    "hybrid, question in both languages, w=0.5": [
+      {
+        "id": 1,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 5
+      },
+      {
+        "id": 2,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 2
+      },
+      {
+        "id": 3,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 2
+      },
+      {
+        "id": 4,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 5,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 6,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 5
+      },
+      {
+        "id": 7,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 8,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 9,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 10,
+        "language": "en",
+        "crossing": "same",
+        "rank": 2
+      },
+      {
+        "id": 11,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 8
+      },
+      {
+        "id": 12,
+        "language": "en",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 13,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 4
+      },
+      {
+        "id": 16,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 17,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 7
+      },
+      {
+        "id": 18,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 19,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 20,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 21,
+        "language": "en",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 22,
+        "language": "en",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 23,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 3
+      },
+      {
+        "id": 24,
+        "language": "en",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 25,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 3
+      },
+      {
+        "id": 32,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 2
+      },
+      {
+        "id": 33,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 3
+      },
+      {
+        "id": 34,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 35,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 36,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 37,
+        "language": "en",
+        "crossing": "same",
+        "rank": 5
+      },
+      {
+        "id": 38,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 10
+      },
+      {
+        "id": 39,
+        "language": "en",
+        "crossing": "same",
+        "rank": 4
+      },
+      {
+        "id": 40,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 2
+      },
+      {
+        "id": 43,
+        "language": "fr",
+        "crossing": null,
+        "rank": 4
+      },
+      {
+        "id": 44,
+        "language": "en",
+        "crossing": null,
+        "rank": 6
+      },
+      {
+        "id": 45,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 2
+      },
+      {
+        "id": 46,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 2
+      },
+      {
+        "id": 47,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 10
+      },
+      {
+        "id": 48,
+        "language": "en",
+        "crossing": "cross",
+        "rank": null
+      },
+      {
+        "id": 49,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 2
+      },
+      {
+        "id": 50,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 51,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 3
+      },
+      {
+        "id": 52,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 53,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 54,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 5
+      }
+    ],
+    "hybrid, question in its language, w=0.5": [
+      {
+        "id": 1,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 5
+      },
+      {
+        "id": 2,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 3,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 2
+      },
+      {
+        "id": 4,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 2
+      },
+      {
+        "id": 5,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 6,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 7,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 8,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 9,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 10,
+        "language": "en",
+        "crossing": "same",
+        "rank": 2
+      },
+      {
+        "id": 11,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 5
+      },
+      {
+        "id": 12,
+        "language": "en",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 13,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 4
+      },
+      {
+        "id": 16,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 17,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 7
+      },
+      {
+        "id": 18,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 19,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 20,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 21,
+        "language": "en",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 22,
+        "language": "en",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 23,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 3
+      },
+      {
+        "id": 24,
+        "language": "en",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 25,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 2
+      },
+      {
+        "id": 32,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 2
+      },
+      {
+        "id": 33,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 2
+      },
+      {
+        "id": 34,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 35,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 36,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 2
+      },
+      {
+        "id": 37,
+        "language": "en",
+        "crossing": "same",
+        "rank": 5
+      },
+      {
+        "id": 38,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 10
+      },
+      {
+        "id": 39,
+        "language": "en",
+        "crossing": "same",
+        "rank": 4
+      },
+      {
+        "id": 40,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 2
+      },
+      {
+        "id": 43,
+        "language": "fr",
+        "crossing": null,
+        "rank": 3
+      },
+      {
+        "id": 44,
+        "language": "en",
+        "crossing": null,
+        "rank": 6
+      },
+      {
+        "id": 45,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 46,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 2
+      },
+      {
+        "id": 47,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 10
+      },
+      {
+        "id": 48,
+        "language": "en",
+        "crossing": "cross",
+        "rank": null
+      },
+      {
+        "id": 49,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 2
+      },
+      {
+        "id": 50,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 51,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 3
+      },
+      {
+        "id": 52,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 53,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 54,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 5
+      }
+    ],
+    "hybrid + translation, w=0.25": [
+      {
+        "id": 1,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 5
+      },
+      {
+        "id": 2,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 3,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 2
+      },
+      {
+        "id": 4,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 5,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 6,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 7,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 8,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 9,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 10,
+        "language": "en",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 11,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 6
+      },
+      {
+        "id": 12,
+        "language": "en",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 13,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 16,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 17,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 2
+      },
+      {
+        "id": 18,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 19,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 20,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 21,
+        "language": "en",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 22,
+        "language": "en",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 23,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 5
+      },
+      {
+        "id": 24,
+        "language": "en",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 25,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 32,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 2
+      },
+      {
+        "id": 33,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 34,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 35,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 36,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 3
+      },
+      {
+        "id": 37,
+        "language": "en",
+        "crossing": "same",
+        "rank": 5
+      },
+      {
+        "id": 38,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 11
+      },
+      {
+        "id": 39,
+        "language": "en",
+        "crossing": "same",
+        "rank": 3
+      },
+      {
+        "id": 40,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 4
+      },
+      {
+        "id": 43,
+        "language": "fr",
+        "crossing": null,
+        "rank": 3
+      },
+      {
+        "id": 44,
+        "language": "en",
+        "crossing": null,
+        "rank": 5
+      },
+      {
+        "id": 45,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 46,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 47,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 10
+      },
+      {
+        "id": 48,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 42
+      },
+      {
+        "id": 49,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 2
+      },
+      {
+        "id": 50,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 51,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 3
+      },
+      {
+        "id": 52,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 53,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 54,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 6
+      }
+    ],
+    "hybrid + translation, w=0.5": [
+      {
+        "id": 1,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 6
+      },
+      {
+        "id": 2,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 3,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 2
+      },
+      {
+        "id": 4,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 5,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 6,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 7,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 8,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 9,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 10,
+        "language": "en",
+        "crossing": "same",
+        "rank": 2
+      },
+      {
+        "id": 11,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 7
+      },
+      {
+        "id": 12,
+        "language": "en",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 13,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 2
+      },
+      {
+        "id": 16,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 17,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 2
+      },
+      {
+        "id": 18,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 19,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 20,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 21,
+        "language": "en",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 22,
+        "language": "en",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 23,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 5
+      },
+      {
+        "id": 24,
+        "language": "en",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 25,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 32,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 2
+      },
+      {
+        "id": 33,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 34,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 35,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 36,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 3
+      },
+      {
+        "id": 37,
+        "language": "en",
+        "crossing": "same",
+        "rank": 5
+      },
+      {
+        "id": 38,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 11
+      },
+      {
+        "id": 39,
+        "language": "en",
+        "crossing": "same",
+        "rank": 4
+      },
+      {
+        "id": 40,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 4
+      },
+      {
+        "id": 43,
+        "language": "fr",
+        "crossing": null,
+        "rank": 2
+      },
+      {
+        "id": 44,
+        "language": "en",
+        "crossing": null,
+        "rank": 6
+      },
+      {
+        "id": 45,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 46,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 47,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 10
+      },
+      {
+        "id": 48,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 42
+      },
+      {
+        "id": 49,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 2
+      },
+      {
+        "id": 50,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 51,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 3
+      },
+      {
+        "id": 52,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 53,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 54,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 6
+      }
+    ],
+    "hybrid + translation, w=1": [
+      {
+        "id": 1,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 6
+      },
+      {
+        "id": 2,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 3,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 2
+      },
+      {
+        "id": 4,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 5,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 4
+      },
+      {
+        "id": 6,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 7,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 8,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 9,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 2
+      },
+      {
+        "id": 10,
+        "language": "en",
+        "crossing": "same",
+        "rank": 3
+      },
+      {
+        "id": 11,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 7
+      },
+      {
+        "id": 12,
+        "language": "en",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 13,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 2
+      },
+      {
+        "id": 16,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 17,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 18,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 19,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 20,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 21,
+        "language": "en",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 22,
+        "language": "en",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 23,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 5
+      },
+      {
+        "id": 24,
+        "language": "en",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 25,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 32,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 2
+      },
+      {
+        "id": 33,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 2
+      },
+      {
+        "id": 34,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 35,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 36,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 5
+      },
+      {
+        "id": 37,
+        "language": "en",
+        "crossing": "same",
+        "rank": 5
+      },
+      {
+        "id": 38,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 24
+      },
+      {
+        "id": 39,
+        "language": "en",
+        "crossing": "same",
+        "rank": 4
+      },
+      {
+        "id": 40,
+        "language": "fr",
+        "crossing": "cross",
+        "rank": 4
+      },
+      {
+        "id": 43,
+        "language": "fr",
+        "crossing": null,
+        "rank": 1
+      },
+      {
+        "id": 44,
+        "language": "en",
+        "crossing": null,
+        "rank": 6
+      },
+      {
+        "id": 45,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 46,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 4
+      },
+      {
+        "id": 47,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 13
+      },
+      {
+        "id": 48,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 36
+      },
+      {
+        "id": 49,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 6
+      },
+      {
+        "id": 50,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 51,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 3
+      },
+      {
+        "id": 52,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 1
+      },
+      {
+        "id": 53,
+        "language": "fr",
+        "crossing": "same",
+        "rank": 1
+      },
+      {
+        "id": 54,
+        "language": "en",
+        "crossing": "cross",
+        "rank": 12
+      }
+    ]
+  }
+}

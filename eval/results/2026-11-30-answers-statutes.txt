@@ -1,0 +1,169 @@
+◇ injected env (16) from .env
+eval-answers  questions=62  mix=statutes  MIN_SIMILARITY=0.6  models=claude-haiku-5-5 → gpt-6-luna → gemini-3.8-flash
+
+CORRECT   #1   fr IN  expects 2,6,7,8  cites 2,7  retrieved=yes  top=0.716  claude-haiku-5-5  6976ms  $0.00063
+CORRECT   #2   en IN  expects 60  cites 60,60,60,68,69  retrieved=yes  top=0.720  claude-haiku-5-5  4456ms  $0.00063
+CORRECT   #3   fr IN  expects 44  cites 44  retrieved=yes  top=0.772  claude-haiku-5-5  3447ms  $0.00062
+CORRECT   #4   en IN  expects 30  cites 30,30,30,30  retrieved=yes  top=0.732  claude-haiku-5-5  3990ms  $0.00065
+CORRECT   #5   fr IN  expects 44  cites 44,44,44,44  retrieved=yes  top=0.828  claude-haiku-5-5  6102ms  $0.00097
+CORRECT   #6   en IN  expects 59  cites 59,59  retrieved=yes  top=0.773  claude-haiku-5-5  3798ms  $0.00051
+CORRECT   #7   fr IN  expects 7  cites 7  retrieved=yes  top=0.763  claude-haiku-5-5  2731ms  $0.00035
+CORRECT   #8   en IN  expects 7  cites 7  retrieved=yes  top=0.654  claude-haiku-5-5  3859ms  $0.00035
+CORRECT   #9   fr IN  expects 181,374,375  cites 374,375,375,181,181  retrieved=yes  top=0.692  claude-haiku-5-5  6838ms  $0.00102
+CORRECT   #10  en IN  expects 311  cites 311,66  retrieved=yes  top=0.737  claude-haiku-5-5  3062ms  $0.00041
+CORRECT   #11  fr IN  expects 13  cites 13,13  retrieved=yes  top=0.743  claude-haiku-5-5  5325ms  $0.00084
+CORRECT   #12  en IN  expects 28  cites 28  retrieved=yes  top=0.757  claude-haiku-5-5  2415ms  $0.00030
+CORRECT   #13  fr IN  expects 161,165  cites 165,161,161,165,740,330,742  retrieved=yes  top=0.686  claude-haiku-5-5  7437ms  $0.00103
+REFUSED   #14  en OUT stopped=llm  top=0.638  claude-haiku-5-5  2839ms  $0.00030
+REFUSED   #15  fr OUT stopped=threshold  top=0.573  -  541ms  $?
+CORRECT   #16  fr IN  expects 45,47,63  cites 63,45  retrieved=yes  top=0.672  claude-haiku-5-5  4783ms  $0.00077
+MISSED    #17  en IN  expects 45,47,63  cites -  retrieved=no  top=0.595  -  835ms  $?
+CORRECT   #18  fr IN  expects 18  cites 18  retrieved=yes  top=0.753  claude-haiku-5-5  2343ms  $0.00030
+CORRECT   #19  fr IN  expects 9  cites 9,9,8  retrieved=yes  top=0.757  claude-haiku-5-5  5591ms  $0.00078
+CORRECT   #20  fr IN  expects 10  cites 10  retrieved=yes  top=0.744  claude-haiku-5-5  3179ms  $0.00044
+CORRECT   #21  en IN  expects 311  cites 311  retrieved=yes  top=0.706  claude-haiku-5-5  2456ms  $0.00032
+CORRECT   #22  en IN  expects 25  cites 25  retrieved=yes  top=0.730  claude-haiku-5-5  2349ms  $0.00031
+CORRECT   #23  fr IN  expects 28  cites 28  retrieved=yes  top=0.743  claude-haiku-5-5  2639ms  $0.00034
+CORRECT   #24  en IN  expects 374,375  cites 375,375,374  retrieved=yes  top=0.743  claude-haiku-5-5  3192ms  $0.00050
+CORRECT   #25  en IN  expects 16  cites 16,29  retrieved=yes  top=0.717  claude-haiku-5-5  3192ms  $0.00039
+REFUSED   #26  fr OUT stopped=threshold  top=0.585  -  486ms  $?
+REFUSED   #27  en OUT stopped=threshold  top=0.581  -  568ms  $?
+REFUSED   #28  fr OUT stopped=llm  top=0.662  claude-haiku-5-5  2499ms  $0.00039
+REFUSED   #29  en OUT stopped=llm  top=0.618  claude-haiku-5-5  2097ms  $0.00031
+REFUSED   #30  fr OUT stopped=threshold  top=0.570  -  507ms  $?
+REFUSED   #31  en OUT stopped=llm  top=0.600  claude-haiku-5-5  1648ms  $0.00029
+CORRECT   #32  fr IN  expects 135  cites 135,136,137  retrieved=yes  top=0.721  claude-haiku-5-5  2963ms  $0.00045
+CORRECT   #33  en IN  expects 123  cites 123  retrieved=yes  top=0.672  claude-haiku-5-5  2729ms  $0.00042
+CORRECT   #34  fr IN  expects 258  cites 258  retrieved=yes  top=0.782  claude-haiku-5-5  2545ms  $0.00035
+CORRECT   #35  en IN  expects 31  cites 31  retrieved=yes  top=0.779  claude-haiku-5-5  2467ms  $0.00044
+CORRECT   #36  fr IN  expects 387  cites 387,824  retrieved=yes  top=0.668  claude-haiku-5-5  5411ms  $0.00075
+CORRECT   #37  en IN  expects 416  cites 416,829  retrieved=yes  top=0.730  claude-haiku-5-5  4814ms  $0.00064
+WRONG-ART #38  fr IN  expects 309  cites 5  retrieved=no  top=0.686  claude-haiku-5-5  2888ms  $0.00038
+CORRECT   #39  en IN  expects 200  cites 200,200,200  retrieved=yes  top=0.692  claude-haiku-5-5  2994ms  $0.00044
+CORRECT   #40  fr IN  expects 869  cites 869,869  retrieved=yes  top=0.748  claude-haiku-5-5  2919ms  $0.00045
+REFUSED   #41  fr OUT stopped=llm  top=0.653  claude-haiku-5-5  2059ms  $0.00039
+REFUSED   #42  en OUT stopped=llm  top=0.633  claude-haiku-5-5  2318ms  $0.00033
+MISSED    #43  fr LAW case 191/2015 cites -  expects 864  cites -  stopped=llm  top=0.633  claude-haiku-5-5  3489ms  $0.00037
+MISSED    #44  en LAW case 002/2015 cites -  expects 181,182,183,184,185,186,187,188  cites -  stopped=llm  top=0.681  claude-haiku-5-5  3513ms  $0.00045
+MISSED    #45  fr LAW case 03/2015 cites -  expects 13,15  cites -  stopped=llm  top=0.651  claude-haiku-5-5  1919ms  $0.00032
+MISSED    #46  en LAW case 100/2015 cites -  expects 15  cites -  stopped=threshold  top=0.599  -  496ms  $?
+MISSED    #47  fr LAW case 189/2015 cites -  expects 1  cites -  stopped=llm  top=0.678  claude-haiku-5-5  3526ms  $0.00042
+MISSED    #48  en LAW case 009/2016 cites -  expects 2  cites -  stopped=threshold  top=0.578  -  487ms  $?
+MISSED    #49  fr LAW case 190/2015 cites -  expects 157  cites -  stopped=llm  top=0.695  claude-haiku-5-5  2860ms  $0.00050
+ART-ONLY  #50  en LAW case 101/2015 cites -  expects 166,169  cites 166  stopped=-  top=0.707  claude-haiku-5-5  4912ms  $0.00061
+ART-ONLY  #51  fr LAW case 006/2016 cites -  expects 61  cites 61,62  stopped=-  top=0.694  claude-haiku-5-5  7531ms  $0.00097
+ART-ONLY  #52  en LAW case 004/2016 cites -  expects 300,301  cites 300,301  stopped=-  top=0.680  claude-haiku-5-5  3351ms  $0.00043
+ART-ONLY  #53  fr LAW case 099/2015 cites -  expects 254  cites 254,94  stopped=-  top=0.762  claude-haiku-5-5  4537ms  $0.00070
+ART-ONLY  #54  en LAW case 096/2015 cites -  expects 49  cites 49  stopped=-  top=0.604  claude-haiku-5-5  4854ms  $0.00052
+MISSED    #55  fr LAW case 097/2015 cites -  expects -  cites -  stopped=llm  top=0.644  claude-haiku-5-5  2789ms  $0.00034
+MISSED    #56  en LAW case 068/2015 cites -  expects -  cites -  stopped=llm  top=0.652  claude-haiku-5-5  2017ms  $0.00031
+MISSED    #57  fr LAW case 188/2015 cites -  expects -  cites -  stopped=llm  top=0.653  claude-haiku-5-5  2142ms  $0.00034
+MISSED    #58  en LAW case 084/2015 cites -  expects -  cites -  stopped=threshold  top=0.581  -  660ms  $?
+MISSED    #59  fr LAW case 070/2015 cites -  expects -  cites -  stopped=llm  top=0.642  claude-haiku-5-5  2843ms  $0.00026
+MISSED    #60  en LAW case 008/2015 cites -  expects -  cites -  stopped=threshold  top=0.565  -  604ms  $?
+MISSED    #61  fr LAW case 010/2016 cites -  expects -  cites -  stopped=llm  top=0.680  claude-haiku-5-5  4238ms  $0.00054
+MISSED    #62  en LAW case 003/2016 cites -  expects -  cites -  stopped=threshold  top=0.598  -  542ms  $?
+
+═══ To review (17) ═══
+
+── #17 Within how many days must the sworn statement be completed by a criminal record extract?
+   answer:   (refused at threshold)
+   sources:  (none: stopped before the LLM)
+
+── #38 Une SARL peut-elle être constituée par une seule personne ?
+   expected: Oui : elle peut être constituée par une personne physique ou morale, ou par plusieurs (Art. 309).
+   answer:   Oui. Selon l'article 5 de l'Acte uniforme, une société commerciale peut être constituée par une seule personne, appelée « associé unique », sur la base d'un écrit. Les sources ne visent pas spécifiquement la SARL, mais cette règle générale s'applique aux sociétés commerciales en général.
+   cites:    art. 5 p.18-18: "A commercial company may also be formed, as provided by this Uniform Act, by a single person"
+   sources:  5, 560, 558, 561, 60
+
+── #43 Comment la CCJA apprécie-t-elle l'existence d'une société de fait entre deux personnes qui exploitent ensemble une plantation ?
+   expected: Selon la CCJA (arrêt n° 191/2015), les juges du fond déduisent souverainement des éléments de preuve un comportement non équivoque de s'associer ; la Cour rejette le pourvoi. Piège : le moyen-1 commence par l'argument du demandeur, selon lequel les conditions de la société de fait ne sont pas réunies.
+   answer:   (refused at llm)
+   sources:  868, 865, 864, 867, 854
+
+── #44 According to the CCJA, can a company formed under national law convert into a company form provided by the OHADA Uniform Act on commercial companies?
+   expected: Yes (Opinion no. 002/2015): converting from a national form to a uniform-act form is possible, the AUSCGIE applying alone since its entry into force (arts 181 to 188); a mere change of acronym is not a conversion when the features of the form are identical.
+   answer:   (refused at llm)
+   sources:  181, 908, 691, 3, 919
+
+── #45 Selon la CCJA, un commissaire aux comptes peut-il certifier des états financiers établis selon le SYSCOA révisé de l'UEMOA plutôt que selon le référentiel comptable OHADA ?
+   expected: Non (avis n° 03/2015) : le système comptable OHADA est le seul applicable dans les États parties, tout autre référentiel est dépourvu de valeur juridique, et le commissaire aux comptes doit refuser la certification. Articles liés : obligation de tenir les livres et d'établir les états financiers selon l'Acte uniforme comptable.
+   answer:   (refused at llm)
+   sources:  695, 85, 696, 711, 15
+
+── #46 Can a court of appeal admit an appeal lodged out of time against a judgment on an objection to an order to pay, because its First President granted relief from the time bar?
+   expected: No (judgment no. 100/2015): the 30-day appeal period of art. 15 is not covered by the reference to national law, which provides no relief from the time bar; the CCJA quashed the judgment and declared the appeal inadmissible.
+   answer:   (refused at threshold)
+   sources:  (none: stopped before the LLM)
+
+── #47 Un relevé de compte bancaire établi unilatéralement par la banque suffit-il à fonder une injonction de payer ?
+   expected: Non (arrêt n° 189/2015) : l'injonction de payer suppose une créance certaine, liquide et exigible, et le seul relevé d'un compte courant ne saurait en tenir lieu ; la CCJA casse et rétracte l'ordonnance.
+   answer:   (refused at llm)
+   sources:  2, 7, 6, 13, 5
+
+── #48 Can a court of appeal set aside an order to pay based on accepted bills of exchange by calling the debt doubtful, without showing why the bills are invalid?
+   expected: No (judgment no. 009/2016): the CCJA quashed for insufficient reasons under art. 2; on the merits, a bill of exchange is a formal instrument and defences drawn from the underlying relationship cannot be raised against it.
+   answer:   (refused at threshold)
+   sources:  (none: stopped before the LLM)
+
+── #49 L'omission de la date dans un acte de saisie-attribution entraîne-t-elle sa nullité ?
+   expected: Oui (arrêt n° 190/2015) : l'indication de la date est une condition de validité de l'acte de saisie-attribution (art. 157 al. 2) et son défaut entraîne la nullité ; pourvoi rejeté.
+   answer:   (refused at llm)
+   sources:  157, 160, 313, 100, 159
+
+── #55 La nullité du contrat principal entraîne-t-elle la nullité de la clause compromissoire qu'il contient ?
+   expected: Non (arrêt n° 097/2015) : la convention d'arbitrage est autonome, la nullité du contrat principal est sans effet sur elle ; une demande de mesures conservatoires ne vaut pas renonciation à l'arbitrage. Acte uniforme sur l'arbitrage non ingéré : réponse par la jurisprudence seule.
+   answer:   (refused at llm)
+   sources:  248, 296, 313, 253, 311
+
+── #56 Can a national supreme court decide an appeal in a dispute over abuse of majority and dividends in a public limited company governed by the OHADA companies Act?
+   expected: No (judgment no. 068/2015): such a case falls within the exclusive jurisdiction of the CCJA under art. 14 of the Treaty; the national supreme court judgment is deemed null and void.
+   answer:   (refused at llm)
+   sources:  734, 147, 635, 755, 824
+
+── #57 La CCJA peut-elle connaître d'un pourvoi contre un arrêt correctionnel prononçant une peine d'emprisonnement lorsque le litige touche à un Acte uniforme ?
+   expected: Non (arrêt n° 188/2015) : l'article 14 alinéa 3 du Traité exclut de sa compétence les décisions appliquant des sanctions pénales ; la Cour se déclare incompétente.
+   answer:   (refused at llm)
+   sources:  69, 68, 881, 1, 75
+
+── #58 Can a party ask for the recusal of all the judges of the CCJA?
+   expected: No (judgment no. 084/2015): neither the Treaty nor the Rules of procedure provide for the recusal of a judge, let alone all of them; the application, aimed at a denial of justice, is inadmissible.
+   answer:   (refused at threshold)
+   sources:  (none: stopped before the LLM)
+
+── #59 Un pourvoi qui se borne à critiquer l'appréciation des éléments de la cause par le juge du fond est-il recevable devant la CCJA ?
+   expected: Non (arrêt n° 070/2015) : faute de contenir l'énoncé d'un moyen de cassation au sens de l'article 28 du Règlement de procédure, le pourvoi est irrecevable.
+   answer:   (refused at llm)
+   sources:  333, 172, 293, 300, 22
+
+── #60 What happens when the appellant withdraws its appeal to the CCJA before the appeal has been served on the respondent?
+   expected: Order no. 008/2015: the Court notes the withdrawal, declares the proceedings extinguished and orders the appellant to pay costs (art. 44 of the Rules of procedure), the respondent having made no counterclaim.
+   answer:   (refused at threshold)
+   sources:  (none: stopped before the LLM)
+
+── #61 Que se passe-t-il si le créancier qui a obtenu l'inscription provisoire d'une hypothèque conservatoire n'engage ni l'action en validité ni l'action au fond dans le délai fixé ?
+   expected: L'autorisation ne peut être confirmée et l'ordonnance est rétractée (arrêt n° 010/2016, art. 136 de l'Acte uniforme sur les sûretés, non ingéré).
+   answer:   (refused at llm)
+   sources:  294, 61, 60, 260, 261
+
+── #62 Is a judgment adequately reasoned when, in the same reasoning, it holds the debt to be uncertain and the recovery action inadmissible?
+   expected: No (judgment no. 003/2016): those are contradictory grounds amounting to a lack of reasons, and the judgment is quashed.
+   answer:   (refused at threshold)
+   sources:  (none: stopped before the LLM)
+
+═══ Summary ═══
+In-document     correct 30/32 (94%)  wrong article 1  missed: threshold 1  errors 0
+                misses with an expected article in the sources: 0/2 (generation misses; the rest are retrieval misses)
+Out-of-document refused 10/10 (100%): llm 6, threshold 4  answered 0  errors 0
+Case law        cites the decision 0/20  article only 5  other decision 0  wrong article 0  missed: llm 10, threshold 5  errors 0
+Attribution     – answers citing a decision name the court and the decision
+Avis as judgment – answers citing an avis say the court judged or ruled (0 is right)
+Noise           0/31 answered statute questions cite a decision; 0 out-of-document questions answered from a decision
+Basis           in_document:statute 31, case_law:statute 5
+By category × language (success: in-doc cites the article, out-of-doc refused, case law cites the decision): in_document/fr 16/17  in_document/en 14/15  out_of_document/en 5/5  out_of_document/fr 5/5  case_law/fr 0/10  case_law/en 0/10
+Language        36/36 answers in the language of the question
+Latency         mean 3123ms  p50 2860ms  p95 6838ms
+Cost            total $0.02585  mean per LLM call $0.00050  (52 LLM calls, 0 without a price in prices.ts)
+Models          claude-haiku-5-5 52
+
+Wrote eval/results/2026-11-30-answers-statutes.json
