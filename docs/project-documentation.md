@@ -1,6 +1,6 @@
 # DocuLex: project documentation
 
-*State as of 30 Nov 2026, branch `feature/phase-2-decisions` at the C28 commit (19 commits after `1ae102c`, not pushed yet). This file was put together from the code and from every Claude Code session on the project (23–30 Nov 2026). The fix pass of 28–30 Nov is summarised in [§2.12](#212-fix-pass-2830-nov-api-before-the-frontend).*
+*State as of 30 Nov 2026, branch `feature/phase-2-decisions` at the docs commit after `08e23fc` (23 commits after `1ae102c`, not pushed yet). This file was put together from the code and from every Claude Code session on the project (23–30 Nov 2026). The fix pass of 28–30 Nov is summarised in [§2.12](#212-fix-pass-2830-nov-api-before-the-frontend); `/ask` citing decisions (§10 A2–A4, 30 Nov, `08e23fc`) in [§2.13](#213-ask-cites-decisions-10-a2a4-30-nov).*
 
 DocuLex is a bilingual (French/English) API over OHADA business law. It has two parts:
 
@@ -49,7 +49,10 @@ src/
     decision-chunker.service.ts  decision chunker (section / moyen)
     search.service.ts            vector, keyword, hybrid search; searchableDocuments predicate
     ask.service.ts, answer.service.ts   /ask pipeline, prompt, quote verification
-    llm.service.ts               three-model fallback chain
+    ask-retrieval.service.ts     /ask: articles and decisions searched apart, the mix, numbered sources
+    party-argument.ts            a party's grievance zones in a decision section
+    translation.service.ts       the question in the other language (hybrid only)
+    llm.service.ts               three-model fallback chain; one-shot call to the cheapest model
     decision-*.service.ts        decisions: ingest, extraction, review, search, reports
     anonymisation/               rules, LLM detection, mentions/placeholders, HMAC + leak check
     citations/                   act table, detector, grading, LLM linking, DB side
@@ -60,7 +63,7 @@ src/
   scripts/                 evals, ingest, key management, migrations, benchmarks
 public/                    index.html (demo + case-law search), review.html (reviewers)
 deploy/                    compose, nginx, deploy/backup/restore scripts, runbook
-drizzle/                   SQL migrations 0000–0019
+drizzle/                   SQL migrations 0000–0020
 eval/                      question sets, labels, results
 test/                      Vitest suites (api/, services/, jobs/, scripts/, config/)
 docs/                      data policy (FR), review-session checklist (FR), this file
@@ -85,12 +88,14 @@ docs/                      data policy (FR), review-session checklist (FR), this
 - **Embeddings**: Gemini, 1536 dimensions, HNSW index, queries ordered by distance so the index is used.
 - **Search**:
   - Vector search (`searchByVector`) is what production uses.
-  - Keyword search and hybrid search (RRF, with an IDF-like `lexeme_stats` filter) were built, measured, lost to vector-only, and stay behind a flag.
+  - Keyword search and hybrid search (RRF, with an IDF-like `lexeme_stats` filter) were built, measured, lost to vector-only, and stay behind a flag. Measured again on 30 Nov with the question translated (§2.13): lost again; in `/ask` behind `ASK_HYBRID`, off.
   - Since Weekend 12, `SET LOCAL hnsw.iterative_scan = relaxed_order` avoids empty results on filtered searches.
 - **Acts** are identified by `documents.act_code` and `act_version`, which are required at upload since Weekend 13. Uploading a statute re-grades every decision citation.
 - **Ingested locally** (all three re-ingested 28–30 Nov with the current chunker): AUDCG 2010 (FR, 307 articles), AUSCGIE 1997 (EN, 919 articles; Art. 705 is missing from the PDF itself), AUPSRVE 1998 (FR, 338 articles, the a-mla.org copy). The PDFs are in `eval/statutes/` (gitignored), with a second AUPSRVE copy (droit-afrique) kept for regression checks.
 
 ### 2.2 v1: `POST /api/ai/ask`
+
+*The v1 pipeline. Since 30 Nov it also cites decisions: [§2.13](#213-ask-cites-decisions-10-a2a4-30-nov).*
 
 1. **Layer 1:** if the top cosine similarity is below `MIN_SIMILARITY` (0.6), the API returns `found: false` with no LLM call.
 2. The top 5 articles, de-duplicated, are rebuilt from all their parts and numbered as sources.
@@ -214,7 +219,7 @@ docs/                      data policy (FR), review-session checklist (FR), this
   - `eval-retrieval --kinds`.
   - Results broken down by category × language.
 - Baselines rerun (see [§9](#9-measured-results)).
-- **Not implemented:** `/ask` citing decisions (see [§10](#10-still-to-do-in-code)).
+- **Not implemented then:** `/ask` citing decisions, done on 30 Nov ([§2.13](#213-ask-cites-decisions-10-a2a4-30-nov)).
 
 ### 2.11 Weekend 14: takedown, security pass, review tooling
 
@@ -251,6 +256,25 @@ One commit per item, each with a test that failed before it (except C26, a delet
 - **Guards added:** the authorization matrix fails when a registered route has no row; the public page is in the name-leak scan.
 - **Not done, with the reason:** C25 (TypeScript in the image) did not reproduce: no lockfile in history marks it as production, and the image built on 28 Nov had none (358 MB, 97.6 MB of `node_modules`).
 
+### 2.13 `/ask` cites decisions (§10 A2–A4, 30 Nov)
+
+Planned on 27 Nov, written on 30 Nov in six steps, each measured before the next. Numbers in [§9](#9-measured-results).
+
+- **Retrieval** (`ask-retrieval.service.ts`):
+  - articles (20 chunks) and published decisions (40 sections) searched apart; one place per decision (`dedupeByDecision`);
+  - mixed by `ASK_MIX`: `statutes` (v1, the code default), `ranked`, `quota` (3 + 2), `quota_floor` (decisions ≥ `ASK_DECISION_FLOOR`), `quota_margin` (decisions ≥ best article + `ASK_DECISION_MARGIN`). **Chosen: `quota_floor` 0.65**, set in both env examples;
+  - a decision is chosen on its best section of any kind, then sent with its best quotable section (`bestQuotableSections`); none → dropped;
+  - layer 1 reads the best source the strategy could send (`topSimilarityOf`): a decision below the floor can't let a question through.
+- **Types:** `Source` = `ArticleSource | DecisionSource` (`kind`); `Citation` = article | decision on `type`, as in `GET /api/search`. A decision source carries `decisionType` (`arret | avis | ordonnance | autre`, from the case number) and `interprets[]`: the prompt's articles it applies (`decision_citations`, not `low`), matched on act + article whatever the version, with `sameVersion`.
+- **Prompt:** `<source type="decision" court decision form date section>` with an "Applies: source 1 (article 864; the court applied the 2014 version, source 1 holds the 1997 text)" line. Rules: a decision is never the law, it is attributed with court and number; article first, then the court's reading; an avis "estime", only an arrêt "a jugé"; a party's argument is never the court's view; version gaps said.
+- **Checks** (`checkCitation`, one reason per rejection, kept in the trace): `unknown_source`, `too_short`, `not_in_source`, then for a decision `not_quotable` (only `moyen-N`, `competence`, `recevabilite`, `dispositif`, `texte`) and `party_argument` (`party-argument.ts`: from a grievance opener to the first answer marker, fail-closed; validated on the 54 quotable sections of the published decisions: 18 with a zone, none left open).
+- **Response:** `basis` (`statute | case_law | mixed`, null when not found), computed from the verified citations. Swagger has a third example (art. 864 + arrêt 191/2015).
+- **Ohadata headnote:** a `sommaire` section (`ohadataHeadnoteEnd`: the id line, up to the reference line "CCJA, Ord. n° … : parties."; keywords only when there is none), never quotable. 11 stored decisions split in place by `decisions:split-headnotes` (run on 30 Nov), moving `name_mentions` offsets and headnote-only citations to the new chunk.
+- **Translation and hybrid** (§10 A3): `translateQuestion` (cheapest priced model, one attempt, 3 s, failure logged and ignored, an unusable reply still costed) runs only with `ASK_HYBRID=true`, after layer 1. `fuseArticles`: RRF per article of the vector list and keyword lists on the question (its language) and the translation (the other); keyword-only articles get their exact cosine (`chunkSimilarities`). Measured: off.
+- **`queries`** (migration 0020): `top_article`, `top_decision`, `translated_question`, `translation_model`; tokens and cost add both calls.
+- **Evals:** `ask:evaluate-mix` (17 settings, threshold sweep), `ask:evaluate-hybrid`, `documents:evaluate-answers --mix` (case-law verdict on the decision, `attributesCaseLaw`, `avisAsJudgment`, noise). Results in `eval/results/2026-11-30-*`.
+- **Tests:** 140 added (837 in 47 files), including a Postgres test where a draft at similarity 1.0 never reaches the prompt.
+
 ---
 
 ## 3. Data model and migrations
@@ -258,9 +282,9 @@ One commit per item, each with a test that failed before it (except C26, a delet
 | Table | Purpose |
 | --- | --- |
 | `documents` | Statutes and decisions (`kind`), `act_code` + `act_version` for statutes (unique per language) |
-| `chunks` | Text, `article_ref`, `part`, `section_path`, pages, `embedding vector(1536)`, `content_tsv` |
+| `chunks` | Text, `article_ref` (an article number, or a decision section: `sommaire`, `procedure`, `faits`, `moyen-N`, `dispositif`, `texte`…), `part`, `section_path`, pages, `embedding vector(1536)`, `content_tsv` |
 | `lexeme_stats` | Materialized view: keyword document frequencies, searchable chunks only |
-| `queries` | One row per `/ask`: stopped_at, model, tokens, cost, latency, `source` (`api` | `eval`; NULL for rows logged before migration 0018) |
+| `queries` | One row per `/ask`: stopped_at, `top_similarity` and its halves `top_article` / `top_decision`, `translated_question` + `translation_model` (hybrid only), the answering model, tokens and cost of every call, latency, `source` (`api` | `eval`; NULL for rows logged before migration 0018) |
 | `api_keys` | Hashed keys, roles, revocation |
 | `decisions` | Metadata, `status`, `extraction_status`, `anonymisation_status`, `caption_text`, contributor/reviewer. CHECKs: complete before publish, no self-review, no caption once published, detection done |
 | `name_mentions` | Placeholder offsets, HMAC, clear name until confirmed |
@@ -284,6 +308,7 @@ Migrations:
 | 0017 | Reports |
 | 0018 | `queries.source` |
 | 0019 | Citation reviewer audit (`reviewed_by`, `reviewed_at`, CHECK) |
+| 0020 | `queries`: `top_article`, `top_decision`, `translated_question`, `translation_model` |
 
 ---
 
@@ -292,7 +317,7 @@ Migrations:
 | Route | Auth | Notes |
 | --- | --- | --- |
 | `GET /api/health` | none | DB + LLM status |
-| `POST /api/ai/ask` | none | 10/min/IP, statutes only |
+| `POST /api/ai/ask` | none | 10/min/IP; articles and published decisions (`ASK_MIX`), typed citations, `basis` |
 | `GET /api/documents`, `GET /api/documents/:id/show` | none | Unpublished decisions filtered out |
 | `POST /api/documents/upload`, `DELETE /api/documents/:id/delete` | admin (or legacy key) | Act and version required |
 | `GET /api/articles/:documentId/:articleRef` | none | Article + citing published decisions |
@@ -329,7 +354,10 @@ The workers start in `server.ts` (not `app.ts`, so tests never start one) and in
 | `documents:set-act` | Declare a statute's act and version, then regrade citations |
 | `documents:embed-missing` | Backfill embeddings |
 | `documents:evaluate-retrieval` | Hit@5 (`--mode`, `--kinds`) |
-| `documents:evaluate-answers` | Real `/ask` pipeline eval (paid) |
+| `documents:evaluate-answers` | Real `/ask` pipeline eval (paid); `--mix` to run another mix |
+| `ask:evaluate-mix` | Mix strategies and the layer-1 sweep, retrieval only |
+| `ask:evaluate-hybrid` | Vector vs hybrid, with the question translated (a few cents) |
+| `decisions:split-headnotes` | One-off: the Ohadata headnote into its own `sommaire` chunk (`--apply`) |
 | `decisions:ingest` | Bulk ingest (`--publish-unreviewed`: local only) |
 | `decisions:evaluate-extraction` / `decisions:evaluate-anonymisation` | Extraction and anonymisation evals (paid) |
 | `decisions:bench-search` | Filtered vector search benchmark |
@@ -339,10 +367,10 @@ The workers start in `server.ts` (not `app.ts`, so tests never start one) and in
 
 ## 7. Tests and CI
 
-- **697 test cases** in 40 files. LLM and embeddings are always mocked.
+- **837 test cases** in 47 files. LLM and embeddings are always mocked.
 - **Run them from PowerShell or `npm test`.** Under Git Bash, every suite fails to load. Open the project as `C:\…`, not `c:\…`.
 - The Postgres suites need `RUN_DB_TESTS=1` and a separate, migrated `TEST_DATABASE_URL`, never the dev database. Without it (or with the dev database) the run now stops at once with one message.
-- **Run of 30 Nov 2026**, against `doculex_test` migrated to 0019: 697 passed, 0 skipped, 0 failed. Lint and typecheck clean.
+- **Run of 30 Nov 2026**, against `doculex_test` migrated to 0020: 837 passed, 0 skipped, 0 failed. Lint and typecheck clean.
 - **A flaky test, seen twice:** keyword-search tests in `search.test.ts` failed once on 28 Nov (3 tests) and once on 30 Nov (1 test, English stemming), each time passing on the next three full runs. Suspected cause, not checked: suites running in parallel refreshing `lexeme_stats`.
 - **CI:** lint → typecheck → test (migrates an empty pgvector database, with `DATABASE_URL` set for that command only, then runs the whole suite) → `build_image` → `deploy_to_vps` (off until `DEPLOY_ENABLED=true`).
 
@@ -380,7 +408,7 @@ Tested locally: the full stack, backup and restore, the proxy IP. **Not tested:*
 
 ## 9. Measured results
 
-All numbers below predate the 28–30 Nov re-ingest of the three Acts (AUPSRVE 334 → 338 articles; text corrections from B20) and have not been rerun since.
+The 25 and 27 Nov numbers predate the 28–30 Nov re-ingest of the three Acts (AUPSRVE 334 → 338 articles; text corrections from B20). The 30 Nov ones were measured after it, and after the Ohadata headnotes were split off.
 
 Statutes, 42 questions (25 Nov run, reproduced on 27 Nov):
 
@@ -401,7 +429,41 @@ v2, 62 questions (27 Nov, with AUPSRVE):
 | Expected article in the top 5 (case law) | 9/12 | 6/12 |
 | In-document article in the top 5 | 30/32 | 29/32 |
 
-`/ask` today: case law cites the decision in 0/20 answers; cost per question $0.00038.
+`/ask` on 27 Nov: case law cites the decision in 0/20 answers; cost per question $0.00038.
+
+**30 Nov, `/ask` with decisions** (62 questions; `eval/results/2026-11-30-*`).
+
+Retrieval, articles and decisions searched apart then mixed (`ask:evaluate-mix`, select on all sections, send the best quotable one):
+
+| Mix | Statutes: article in the 5 | Case law: decision (FR · EN) | Case law: article | Noise: statute · out-of-doc |
+| --- | --- | --- | --- | --- |
+| statutes (v1) | 31/32 | 0/20 | 10/12 | 0/32 · 0/10 |
+| ranked | 31/32 | 18/20 (9 · 9) | 7/12 | 3/32 · 7/10 |
+| quota 3+2 | 29/32 | 20/20 | 8/12 | 32/32 · 10/10 |
+| **quota_floor 0.65 (chosen)** | 31/32 | 17/20 (10 · 7) | 9/12 | 3/32 · 2/10 |
+| quota_floor 0.68 | 31/32 | 13/20 (10 · 3) | 9/12 | 2/32 · 0/10 |
+| quota_margin +0.03 | 31/32 | 15/20 (8 · 7) | 9/12 | 0/32 · 0/10 |
+
+`MIN_SIMILARITY` re-measured (statute refused · case law refused · out-of-doc passing): at 0.60, v1 1 · 5 · 6/10, quota_floor 0.65 1 · 1 · 6/10, quota_margin 1 · 0 · 6/10. Lowest answerable 0.595 (#17), highest out-of-doc 0.664 (#28): no cutoff separates them. **Kept at 0.60.**
+
+Hybrid with the question translated (`ask:evaluate-hybrid`, 44 questions with an expected article; top 3 · top 5): vector only 37 · 41 (cross-language 15 · 18 / 20); hybrid + translation at keyword weight 0.25 / 0.5 / 1: 34 · 39, 33 · 37, 29 · 36 (cross-language 14 · 16, 14 · 16, 12 · 16). Translation 44/44 usable, p95 2.1 s, $0.00005 a question. **Hybrid stays off.**
+
+Answers (`documents:evaluate-answers --mix`, real LLM, the step-3 prompt):
+
+| | statutes (v1) | quota_margin +0.03 | **quota_floor 0.65 (chosen)** |
+| --- | --- | --- | --- |
+| Statutes answered with an expected article | 30/32 | 30/32 | 30/32 |
+| Out-of-document refused | 10/10 (4 threshold, 6 LLM) | 10/10 | 10/10 |
+| Case law cites the expected decision (FR · EN) | 0/20 | 12/20 (7 · 5) | **14/20 (9 · 5)** |
+| Case law from the article only | 5 | 5 | 2 |
+| Attribution (court and number named) | – | 12/12 | 14/14 |
+| Avis called a judgment | – | 0/2 | 0/2 |
+| Noise: statute answers citing a decision | 0/31 | 0/31 | 0/31 |
+| Answer in the question's language | 36/36 | 48/48 | 47/47 |
+| Mean · p95 latency | 3.1 · 6.8 s | 4.1 · 7.8 s | 4.3 · 8.6 s |
+| Cost per LLM call | $0.00050 | $0.00064 | $0.00085 |
+
+Read by hand (the 14 answers of the chosen mix): article first in all 5 citing both, every decision attributed, both avis worded as opinions, #43 states the version gap. #55: the model quoted the grievance twice, both dropped as `party_argument`, answer refused. The floor and the margin were tuned on the questions they are scored on (no held-out set).
 
 The decision-search benchmark ran on a **synthetic** corpus. Over-fetch recall falls to 0.28–0.32 with selective filters, so the API filters first and scores exactly. The README records when to revisit that choice.
 
@@ -416,7 +478,7 @@ Priority order: things that block v2, then correctness, then clean-up. Items kee
 ### A. Unblock and finish v2
 
 1. ~~Fix the failing chunker test~~ (`6f117fc`). The header rule was fine; pages are now trimmed of blank edge lines before joining.
-2. **Weekend 13 core, `/ask` cites decisions.** Planned on 27 Nov but never written:
+2. ~~**Weekend 13 core, `/ask` cites decisions.**~~ Done 30 Nov (`08e23fc`, results `4cc29fa`, [§2.13](#213-ask-cites-decisions-10-a2a4-30-nov)); mix `quota_floor` 0.65, `MIN_SIMILARITY` kept at 0.60. The plan was:
    - retrieval over both kinds, deduped **per decision** (not per section), with a mix strategy (`ranked`, `quota 3+2`, or `quota + floor`) measured with the eval;
    - `Source` and `Citation` become discriminated unions (`article | decision`), with `interprets[]` linking a decision to the articles in the prompt;
    - `verifyCitations` switches on the source type; `isPartyArgument` drops quotes taken from the party's grievance (before "Mais attendu");
@@ -424,12 +486,12 @@ Priority order: things that block v2, then correctness, then clean-up. Items kee
    - `basis` (`statute | case_law | mixed`) in the response schema;
    - **re-measure `MIN_SIMILARITY`**: 4 case-law questions score 0.568–0.599 against statutes only and 0.666–0.695 with decisions in the search;
    - tests: typed citations map correctly; a fake decision quote is dropped; an unpublished decision never reaches the prompt (DB test with similarity 1.0).
-3. **Query translation**, then re-measure hybrid on cross-language questions:
+3. ~~**Query translation**, then re-measure hybrid on cross-language questions~~. Done 30 Nov (`08e23fc`): built behind `ASK_HYBRID`, hybrid lost again, stays off. The plan was:
    - translate after the threshold check, with the cheapest model and a ≈3 s timeout;
    - on failure, log it and carry on;
    - add `translated_question` to `queries`;
    - add both LLM calls into the cost.
-4. **Eval for v2 answers:**
+4. ~~**Eval for v2 answers**~~. Done 30 Nov (`08e23fc`, results `4cc29fa`; `documents:evaluate-answers --mix`, §9). The plan was:
    - per-type and per-language report;
    - attribution rate (`attributesCaseLaw`);
    - noise rate (a decision cited on a statute question);
@@ -478,6 +540,12 @@ Priority order: things that block v2, then correctness, then clean-up. Items kee
 32. **Two hyphens the document can't decide** (`inter-disant`, `inter-vient`, in the droit-afrique AUPSRVE copy, not ingested): the prefix rule keeps them.
 33. **Flaky keyword-search tests** (seen twice, see §7): find the cause before CI trips on it.
 34. **`docs/politique-donnees.md` line 33** says the search index is computed before anonymisation. Since B15 it isn't. The policy is with the lawyer: update it with them.
+35. **Ordonnances can't be quoted from their reasoning:** an ordonnance has no moyens, so the president's "Attendu que…" sits in `procedure`, which is not quotable (it quotes the lower court in a judgment). Only the dispositif is sent; #60 is refused. Option: `procedure` quotable for `decisionType = ordonnance` only.
+36. **The answer's own sentences are not checked**, only its quotes: #44 states what art. 188 says although its quote of art. 188 was rejected (`not_in_source`). A party's argument paraphrased without a quote would pass too.
+37. **English case-law questions: 5/10** cite the decision under either mix (the decisions are French, ~0.05 lower similarity). #46's decision scores 0.638, under the floor.
+38. **English grievance markers are untested** on real text: no English decision is published.
+39. **No held-out set** for the mix, the floor and the cutoff; label new questions before tuning them again.
+40. **The `sommaire` of a judgment** stays in the caption (never chunked), so the headnote's summary of the holding helps only ordonnances and avis find their decision.
 
 ---
 
@@ -486,13 +554,14 @@ Priority order: things that block v2, then correctness, then clean-up. Items kee
 | What | Symptom | Cause / fix |
 | --- | --- | --- |
 | `npm install` on Node 25 | `EBADENGINE` | Intended (C24): install Node 22 (≥ 22.12). The 28 Nov dependency install used a portable Node 22 |
-| Every Postgres suite locally, if `.env` is unchanged | The run stops: "RUN_DB_TESTS is set but TEST_DATABASE_URL is not" | Add `TEST_DATABASE_URL` to `.env` (§12 item 8); `doculex_test` exists and is migrated to 0019 |
+| Every Postgres suite locally, if `.env` is unchanged | The run stops: "RUN_DB_TESTS is set but TEST_DATABASE_URL is not" | Add `TEST_DATABASE_URL` to `.env` (§12 item 8); `doculex_test` exists and is migrated to 0020 |
 | Docker Desktop not started | `ECONNREFUSED ::1:5433` from tests and scripts | Start Docker Desktop. Port 5433 worked on 28–30 Nov (the Windows-reserved range problem of 26 Nov did not recur) |
 | Vitest under Git Bash or a `c:\` path | Every suite fails to load (`failed to find the runner`, `reading 'config'`) | Use PowerShell or `npm test` from `C:\…` |
 | Uploading through Git Bash `curl` | Title stored as `proc�dures` (Windows code page) | Use Swagger or a UTF-8 client, especially in production |
-| Mixed retrieval | Decisions crowd articles out (expected article 9/12 → 6/12) | Why `/ask` stays statutes-only, [§10 A2](#a-unblock-and-finish-v2) |
+| `/ask` without `ASK_MIX` in `.env` | Answers from articles only, as in v1 | The code default is `statutes`; set `ASK_MIX=quota_floor` and `ASK_DECISION_FLOOR=0.65` (as in the env examples) |
+| Ordonnance questions in `/ask` | Refused (#60) | Their reasoning is in a non-quotable section, [§10 D35](#d-found-during-the-fix-pass-2830-nov) |
 | Citations to Traité / RP CCJA | Never linkable | Act versions missing, [§10 A9](#a-unblock-and-finish-v2) |
-| CI on the branch | Not run since `1ae102c` | The 19 commits are local; push to run it |
+| CI on the branch | Not run since `1ae102c` | The 23 commits are local; push to run it |
 
 ---
 
@@ -512,19 +581,20 @@ Priority order: things that block v2, then correctness, then clean-up. Items kee
    - `NOTIFY_URL` (a secret ntfy topic); the app refuses to boot in production without it;
    - `TRUST_PROXY=172.28.50.1` (in the compose file); add the Next.js container's fixed IP only once it exists (`deploy/README.md`, "Behind a second proxy");
    - `WEB_ORIGIN` in `app.env` if the browser calls the API directly.
+   - `ASK_MIX=quota_floor` and `ASK_DECISION_FLOOR=0.65` in `app.env` (as in `deploy/app.env.example`); without them `/ask` answers from articles only. Also in your local `.env`.
 4. **Production data, in order:**
    - deploy this branch before uploading any statute, and upload the same PDFs as locally (`eval/statutes/`: the a-mla.org AUPSRVE, not the droit-afrique copy);
-   - run `db:migrate` up to 0019 (0014 refuses to run if any decision is already published);
+   - run `db:migrate` up to 0020 (0014 refuses to run if any decision is already published);
    - upload each statute with its `actCode` and `actVersion` (required); `documents:set-act` is only for a statute uploaded before that;
    - create your admin key (`node dist/scripts/create-api-key.js --role admin …`);
    - check that `doculex_app` can create the `pgboss` schema (it owns the database, so it should).
 5. **Spending caps before the URL is public:** a separate Anthropic workspace for DocuLex with a monthly limit, **plus** limits or budgets on OpenAI and Google. A cap on Anthropic alone pushes traffic down the fallback chain, and Gemini embeddings run on every `/ask`.
 6. Check your **Gemini usage page**: one test run on 26 Nov reached the real API, and the request was rejected.
-7. **Merge request !1** (`feature/phase-2-decisions` → `main`): push the 19 local commits, let CI go green (the first CI run of many of the Postgres suites, and of the DB-test guard in CI), review, merge. Before pushing, decide whether to reword the A1 commit message (`6f117fc`): its claim about AUSCGIE blank lines came from a stale dev database.
+7. **Merge request !1** (`feature/phase-2-decisions` → `main`): push the 23 local commits, let CI go green (the first CI run of many of the Postgres suites, and of the DB-test guard in CI), review, merge. Before pushing, decide whether to reword the A1 commit message (`6f117fc`): its claim about AUSCGIE blank lines came from a stale dev database.
 
 ### Local environment
 
-8. Add to `.env`: `TEST_DATABASE_URL=postgres://doculex:doculex@localhost:5433/doculex_test`. The database exists and is migrated to 0019; without this line `npm test` now stops at once.
+8. Add to `.env`: `TEST_DATABASE_URL=postgres://doculex:doculex@localhost:5433/doculex_test`. The database exists and is migrated to 0020; without this line `npm test` now stops at once.
 9. **Install Node 22 (≥ 22.12) locally**: required now, `npm install` refuses Node 25.
 10. Drop the leftovers whenever you like: the `doculex_bench` database (synthetic data) and the Docker volume `doculex_linux_nm`.
 11. Restart the dev server after pulling. A server started without watch mode keeps running old code.
@@ -583,3 +653,4 @@ Priority order: things that block v2, then correctness, then clean-up. Items kee
 | 27 Nov | `b4b6c231` | W14: ship v2 | Takedown + breaker, authorization matrix, queue, `/review`, size caps, policy docs, README v2; commit `1ae102c` |
 | 28 Nov | `d61a73d3` | Documentation | This file |
 | 28–30 Nov | `f4fff383` | Fix pass before the frontend | 19 commits: §10 A1, A5, A6, A10, A11, B13–B15, B19–B21, C23, C24, C26, C28, CORS + second proxy hop, `decisions:redetect-citations`; the three Acts re-ingested; this file and the README brought up to date |
+| 30 Nov | `bcfeea08` | §10 A2–A4: `/ask` cites decisions | Mix strategies measured (quota_floor 0.65 chosen), typed citations, party-argument check, prompt rules, `basis`, Ohadata headnote split, `MIN_SIMILARITY` re-measured (kept), translation + hybrid (lost, off), answer eval per type and language; migration 0020; 697 → 837 tests; `08e23fc`, `4cc29fa` + docs |

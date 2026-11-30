@@ -1,6 +1,6 @@
 # DocuLex
 
-**Bilingual legal Q&A API for OHADA business law: ask in French or English, get the exact article it comes from.**
+**Bilingual legal Q&A API for OHADA business law: ask in French or English, get the exact article it comes from, and the CCJA decision that applies it.**
 
 [![pipeline](https://gitlab.com/wambahermann084/doculex/badges/main/pipeline.svg)](https://gitlab.com/wambahermann084/doculex/-/pipelines)
 <!-- TODO: not live yet. Uncomment with the real domain once HTTPS is up:
@@ -12,12 +12,14 @@
 
 [OHADA](https://www.ohada.org) is the business law shared by 17 African countries, written as "Uniform Acts". DocuLex ingests those Acts (PDF), splits them **article by article**, and answers questions in French or English with citations to the exact article and pages. Every quote is checked word for word against the source, and when the answer isn't in the Acts, it says so instead of guessing.
 
-| Measured on 42 hand-written questions | |
+| Measured on 62 hand-written questions (30 Nov 2026) | |
 | --- | --- |
-| Right article in the top 5 search results | **30 / 32** |
-| Answered with a verified quote from the right article | **30 / 32** |
+| Right article in the top 5 search results | **31 / 32** |
+| Statute questions answered with a verified quote from the right article | **30 / 32** |
+| Case-law questions answered with a verified quote from the right CCJA decision | **14 / 20** |
 | Out-of-scope questions refused | **10 / 10** |
-| Mean latency · cost per question | **2.9 s · $0.0004** |
+| Statute questions citing a decision (noise) | **0 / 31** |
+| Mean latency · cost per question | **4.3 s · $0.0008** |
 
 How these were measured, and what they don't check, is in [Results](#results).
 
@@ -25,7 +27,8 @@ How these were measured, and what they don't check, is in [Results](#results).
 
 - **Article-level chunking** of legal PDFs: a pure, unit-tested chunker that skips tables of contents and cross-references and cleans PDF artefacts.
 - **Answers that can't invent their sources:** the model cites a source *number*, the server maps it to the article, and any quote not found verbatim in that article is dropped. Two refusal layers return `found: false` instead of an answer.
-- **Decisions backed by measurement:** hybrid search (keywords + vectors) was built, measured, and lost to vector-only search, so it ships switched off.
+- **A court's words, never a party's:** a quote from a decision is accepted only from a section where the court speaks, and never from a party's grievance ("Attendu que le requérant reproche…" up to "Mais attendu…"). The eval caught the model trying, twice.
+- **Decisions backed by measurement:** how articles and decisions share the 5 sources was picked from 17 measured settings; hybrid search (keywords + vectors) lost to vector-only twice, the second time with the question translated, so it ships switched off.
 
 Built with Node.js 22, TypeScript, Fastify, Postgres + pgvector, Drizzle ORM, the Vercel AI SDK (Claude, with OpenAI and Gemini as fallbacks) and Vitest. CI runs on [GitLab](https://gitlab.com/wambahermann084/doculex); the GitHub repository is a mirror.
 
@@ -36,9 +39,9 @@ Built with Node.js 22, TypeScript, Fastify, Postgres + pgvector, Drizzle ORM, th
 ## Status
 
 - **v1 (statutes Q&A) is built:** ingest, vector search, cited answers, a one-page demo at `/`, Swagger docs at `/docs`.
-- **v2 (case law) is built, without its `/ask` part:** decision upload, metadata extraction, anonymisation, human review and publication, citation links to articles, takedown, case-law search. Locally: 39 CCJA decisions ingested, 28 of them published. `/ask` does not cite decisions yet.
+- **v2 (case law) is built:** decision upload, metadata extraction, anonymisation, human review and publication, citation links to articles, takedown, case-law search, and `/ask` citing published decisions next to the articles they apply. Locally: 39 CCJA decisions ingested, 28 of them published.
 - **Deployment:** the image-based pipeline (GitLab CI → registry → VPS, nginx in front) is written and tested locally, but not switched on: there is no public URL yet.
-- **Next:** `/ask` citing decisions, and a Next.js frontend. Details in [Next steps](#next-steps).
+- **Next:** a Next.js frontend. Details in [Next steps](#next-steps).
 
 ---
 
@@ -56,45 +59,52 @@ flowchart LR
   E --> DB[(Postgres + pgvector<br/>documents · chunks<br/>lexeme_stats · queries)]
 
   subgraph Ask["Ask (public, 10 / min / IP)"]
-    Q[Question FR / EN] --> S[Vector search<br/>HNSW, cosine]
-    S --> T{Top similarity<br/>≥ MIN_SIMILARITY?}
+    Q[Question FR / EN] --> S[Vector search, two lists<br/>articles · published decisions]
+    S --> M[Mix: 3 articles + up to 2 decisions<br/>scoring ≥ 0.65, one per decision]
+    M --> T{Best source<br/>≥ MIN_SIMILARITY?}
     T -- no --> N[found: false]
-    T -- yes --> P[Top 5 articles,<br/>all parts joined]
+    T -- yes --> P[Articles, all parts joined;<br/>each decision's best section<br/>where the court speaks]
     P --> L[LLM + Zod schema<br/>Claude → OpenAI → Gemini]
     L --> F{found?}
     F -- no --> N
-    F -- yes --> V{A quote found<br/>verbatim in its source?}
+    F -- yes --> V{A quote verbatim in its source,<br/>and not a party's argument?}
     V -- no --> N
-    V -- yes --> R[Answer + citations<br/>document · article · pages]
+    V -- yes --> R[Answer + typed citations<br/>article or decision · basis]
   end
 
   DB --> S
-  DB -. measured, not used in v1 .-> K[Keyword search + RRF]
+  DB -. measured twice, off (ASK_HYBRID) .-> K[Keyword search on the question<br/>and its translation + RRF]
 ```
 
-Every question writes one row to `queries`: where it stopped (`threshold`, `llm`, `no_valid_citation`, `error`, or answered), the model that answered, tokens, cost and latency.
+Every question writes one row to `queries`: where it stopped (`threshold`, `llm`, `no_valid_citation`, `error`, or answered), the best article and best decision similarity, the model that answered, tokens, cost and latency.
 
 ### The ask pipeline
 
-- **Layer 1, similarity threshold.** If the best article is further than `MIN_SIMILARITY` from the question, the API refuses without calling the LLM. It costs only the embedding.
-- **Sources are whole articles.** The top 5 articles (one chunk each after de-duplication) are rebuilt from all their parts, so a long article isn't cut in the middle of a condition.
-- **Structured output.** The LLM must return `{ found, answer, citations: [{ source, quote }], confidence }`, validated with Zod. It answers in the language of the question, even from a source in the other language.
+- **Two searches, then a mix.** Articles and published decisions are searched separately: in one ranked list, decisions crowd articles out (see Results). A decision counts once, however many of its sections match. The mix (`ASK_MIX=quota_floor`, `ASK_DECISION_FLOOR=0.65`) keeps 3 articles and adds up to 2 decisions scoring at least 0.65; when none does, the 5 places go to articles, as in v1.
+- **Layer 1, similarity threshold.** If the best source the mix could send is further than `MIN_SIMILARITY` from the question, the API refuses without calling the LLM. It costs only the embedding. A decision below the floor can't let a question through: it can't reach the prompt either.
+- **Sources are whole articles, and the court's own words.** The articles are rebuilt from all their parts, so a long article isn't cut in the middle of a condition. A decision is chosen on its closest section, whatever it is, but sent with its closest section **where the court speaks** (a ground of appeal, jurisdiction, admissibility, the operative part, an avis): never the facts, the procedure (which quotes the lower court) or the editor's headnote. Each decision says which article sources it applies, and when the court applied another version of the article than the one in the prompt.
+- **Structured output.** The LLM must return `{ found, answer, citations: [{ source, quote }], confidence }`, validated with Zod. It answers in the language of the question, even from a source in the other language. The prompt's rules for decisions: a decision is never the law, it is attributed ("Selon la CCJA (arrêt n° 191/2015), …"); the article comes first, then the court's reading; an avis "estime", only an arrêt "a jugé"; a party's argument is never the court's view.
 - **Layer 2a, the model refuses** with `found: false` when the sources don't contain the answer.
-- **Layer 2b, quote verification.** Each citation must name a source that was sent and quote at least 20 characters found verbatim in it (case, whitespace and apostrophes normalised). Citations that fail are dropped; if none is left, the answer is not shown. A model can invent a plausible sentence; it can't make that sentence appear in Article 2.
+- **Layer 2b, quote verification.** Each citation must name a source that was sent and quote at least 20 characters found verbatim in it (case, whitespace and apostrophes normalised). A decision quote must also come from a section where the court speaks, and **not from a party's grievance**: from "Attendu que le requérant reproche / fait grief / soutient…" up to the court's answer ("Mais attendu", "Attendu en effet", "Vu l'article…"); with no answer marker, the rest of the section counts as the party's. Citations that fail are dropped, with the reason in the trace; if none is left, the answer is not shown. A model can invent a plausible sentence; it can't make that sentence appear in Article 2.
+- **`basis`** says what the answer rests on (`statute`, `case_law`, `mixed`), read from the citations that survived, not declared by the model.
 - **Fallback.** If Claude fails or times out, OpenAI answers, then Gemini, all under **one 20 s deadline** (at most 12 s per model; a model is skipped when less than 1 s is left). The model that answered is logged.
 
-Example response (shape):
+Example response (shape; the full one is in Swagger):
 
 ```json
 {
   "status": "success",
   "data": {
     "found": true,
-    "answer": "Est commerçant celui qui fait de l'accomplissement d'actes de commerce par nature sa profession (art. 2) …",
+    "answer": "Il y a société de fait lorsque deux ou plusieurs personnes se comportent comme des associés … (art. 864). Selon la CCJA (arrêt n° 191/2015), les juges du fond peuvent déduire de l'apport et du partage des bénéfices un comportement non équivoque de s'associer.",
     "citations": [
-      { "document": "Acte uniforme OHADA du 15 décembre 2010 …", "article": "2", "pages": [3, 3],
-        "quote": "fait de l'accomplissement d'actes de commerce par nature sa profession" }
+      { "type": "article", "document": "UNIFORM ACT RELATING TO COMMERCIAL COMPANIES …", "article": "864",
+        "pages": [188, 188], "quote": "act as partners without having formed between themselves one of the companies" },
+      { "type": "decision", "decisionId": "3b6ab464-…", "caseNumber": "Arrêt N° 191/2015", "court": "CCJA",
+        "decisionDate": "2015-12-23", "decisionType": "arret", "section": "moyen-1", "pages": [2, 3],
+        "quote": "un comportement non équivoque de s’associer en vue de la création d’une société de fait" }
     ],
+    "basis": "mixed",
     "confidence": "high",
     "language": "fr"
   }
@@ -173,7 +183,7 @@ On the three Acts ingested: **307 articles in the AUDCG 2010 (French)** and **33
 
 ## Results
 
-All numbers below come from one run on 25 Nov 2026, on a hand-written question set (`eval/questions.json`):
+The v1 numbers below come from one run on 25 Nov 2026; the case-law ones (and the second hybrid run) from 30 Nov, after the three Acts were re-ingested. The question set is hand-written (`eval/questions.json`); v1 used the first 42:
 
 - **32 in-document questions** (17 French, 15 English; 15 asked in the other language from the Act that answers them). Every expected article was checked against the text stored in the database.
 - **10 out-of-document questions** (5 French, 5 English). Two are *near misses*: they ask about OHADA Acts that are not ingested (securities, insolvency), so they sound like the corpus but aren't in it.
@@ -198,7 +208,19 @@ The two vector misses: #17 asks in English about a French article and is the fur
 1. **Postgres `ts_rank` has no IDF.** Frequent legal words (*company, commerçant, acte, uniforme*) counted as much as rare ones. A document-frequency filter (`lexeme_stats`, which drops words found in more than 10% of chunks) fixed the ranking itself: for *"maximum duration of a company"*, Art. 28 went to rank 1. Fusion still did not beat vectors.
 2. **Keyword search can't cross languages.** An English question about a French article has no words in common with it. Limiting keyword search to the question's language helped same-language questions but hurt cross-language ones.
 
-**Next step:** translate the question before keyword search. That is one cheap LLM call, and it is the only change likely to make hybrid search worthwhile.
+**Second try, 30 Nov: the question translated.** One call to the cheapest model translates the question; keyword search runs on the question in its own language and on the translation in the other, then RRF fuses them with the vector list. Measured on the 44 questions with an expected article (`npm run ask:evaluate-hybrid`). Cells: expected article in the top 3 · in the top 5.
+
+| | All | Same language | Cross-language |
+| --- | --- | --- | --- |
+| **Vector only** | **37 · 41** / 44 | **20 · 21** / 22 | **15 · 18** / 20 |
+| Hybrid, the question in both languages (the 5 Nov setting) | 31 · 38 | 18 · 21 | 13 · 16 |
+| Hybrid + translation, keyword weight 0.25 | 34 · 39 | 19 · 21 | 14 · 16 |
+| Hybrid + translation, keyword weight 0.5 | 33 · 37 | 18 · 20 | 14 · 16 |
+| Hybrid + translation, keyword weight 1 | 29 · 36 | 16 · 19 | 12 · 16 |
+
+The translation does its job: 44 / 44 usable, p95 2.1 s (under the 3 s timeout), $0.00005 a question. For #43, asked in French, "société de fait" finds only articles of the *other* Act in French full-text, while "de facto partnership" finds the whole chapter (867, 868, **864**, 866, 865). #13 goes from rank 4 to 1. But full-text ranking still costs more than it brings: #11 asks about "article 13" of the Companies Act, and keywords pull up article 13 of the AUDCG; for #1 the translation adds "Uniform Act on General Commercial Law", whose generic words bring in articles 59, 1 and 30. Five questions vector search had at rank 1 fall to 4–7.
+
+**Decision, kept:** vector-only. The hybrid path is in `/ask` behind `ASK_HYBRID` (off), with the translation only after the threshold, so a refused question never pays for it.
 
 ### Filtered vector search: filter first, or vector first?
 
@@ -238,6 +260,17 @@ Timing tip learned on the way: the first version timed the client and saw every 
 | Highest, out-of-document | 0.675 (#41, a near miss) |
 
 The two ranges **overlap**: a question about an Act that isn't ingested can sit closer to the corpus than a real question asked across languages. No similarity cutoff can separate them. Hence two layers: a low cutoff (0.60) that rejects clear noise without calling the LLM, then the LLM itself returns `found: false` when the retrieved articles don't contain the answer.
+
+**Measured again on 30 Nov, with decisions in the search** (62 questions, `npm run ask:evaluate-mix`). Cells: statute questions refused · case-law questions refused · out-of-document questions let through to the LLM.
+
+| Cutoff | Statutes only | Decisions above 0.65 also count (chosen) |
+| --- | --- | --- |
+| 0.59 | 0 · 3 · 6 / 10 | 0 · 0 · 6 / 10 |
+| **0.60** | 1 · **5** · 6 / 10 | 1 · **1** · 6 / 10 |
+| 0.65 | 1 · 9 · 2 / 10 | 1 · 2 · 2 / 10 |
+| 0.67 | 3 · 12 · 0 / 10 | 3 · 5 · 0 / 10 |
+
+Still no cutoff separates them (lowest answerable 0.595, highest out-of-document 0.664, about an Act not ingested). Decisions in the search let 4 of the 5 case-law questions through without moving the cutoff, so it stays at 0.60.
 
 ### Answer quality (`/ask`)
 
@@ -279,19 +312,38 @@ Run on 27 Nov 2026 with the AUPSRVE added to the corpus, on **62 questions**: th
 | Case law: an expected article in the top 5 | **9 / 12** | 6 / 12 |
 | In-document: the right article in the top 5 | **30 / 32** | 29 / 32 |
 
-Decisions crowd articles out of a single top 5. The likely reason (not measured): a judgment quotes the article it applies, so its sections sit close to the same questions. **So `/ask` stays statutes-only for now.** When it cites decisions, it will retrieve the two kinds separately (top articles + top decisions) instead of competing for 5 places.
+Decisions crowd articles out of a single top 5. The likely reason (not measured): a judgment quotes the article it applies, so its sections sit close to the same questions, and one relevant decision brings its neighbours along. For #43 (société de fait), the top 5 of one list is five decisions: art. 864 is lost and four of the five are off-topic.
 
-**Answers (`/ask`), the same 62 questions.**
+**How to share the 5 places (30 Nov, `npm run ask:evaluate-mix`).** Articles and decisions searched separately, one place per decision, then mixed. Retrieval only, 62 questions; noise = a decision among the sources of a statute question.
 
-| | v1 corpus, 42 questions (rerun 27 Nov) | v2 corpus, 62 questions |
-| --- | --- | --- |
-| In-document answered with an expected article | 30 / 32 | 30 / 32 |
-| Out-of-document refused | 10 / 10 | 10 / 10 |
-| Case law: answer cites the decision | — | **0 / 20** (`/ask` doesn't search decisions yet); 5 cite an expected article |
-| Mean latency · p95 | 3.1 s · 6.3 s | 3.0 s · 6.0 s |
-| Cost per question (LLM tokens) | $0.00040 | **$0.00038** ($0.00043 per LLM call, 55 calls) |
+| Mix | Statutes: article in the 5 | Case law: decision in the 5 (FR · EN) | Case law: article in the 5 | Noise: statute · out-of-doc |
+| --- | --- | --- | --- | --- |
+| Statutes only (v1) | 31 / 32 | 0 / 20 | 10 / 12 | 0 / 32 · 0 / 10 |
+| Ranked together | 31 / 32 | 18 / 20 (9 · 9) | 7 / 12 | 3 / 32 · 7 / 10 |
+| 3 articles + 2 decisions | 29 / 32 | 20 / 20 (10 · 10) | 8 / 12 | **32 / 32** · 10 / 10 |
+| **3 + 2, decisions ≥ 0.65 (chosen)** | **31 / 32** | **17 / 20** (10 · 7) | 9 / 12 | 3 / 32 · 2 / 10 |
+| 3 + 2, decisions ≥ 0.68 | 31 / 32 | 13 / 20 (10 · 3) | 9 / 12 | 2 / 32 · 0 / 10 |
+| 3 + 2, decisions 0.03 above the best article | 31 / 32 | 15 / 20 (8 · 7) | 9 / 12 | 0 / 32 · 0 / 10 |
 
-For case law today, the answer is search, not `/ask`: `GET /api/decisions?q=…` or `?act=AUDCG&article=7`.
+A fixed floor costs English questions first: the decisions are in French, so an English question scores about 0.05 lower against all of them. The margin over the best article doesn't depend on the language, but it drops the decisions of questions where the article is already a strong match. Choosing a decision on any of its sections and sending its best quotable one found 2 more decisions than choosing on quotable sections only (15 vs 13 with the margin): two English questions find their decision through its facts.
+
+**Answers (`/ask`), the same 62 questions, the two best mixes and v1 under the new prompt.**
+
+| | Statutes only (v1) | Decisions 0.03 above the best article | **Decisions ≥ 0.65 (chosen)** |
+| --- | --- | --- | --- |
+| Statutes: answered with an expected article | 30 / 32 | 30 / 32 | **30 / 32** |
+| Out-of-document refused | 10 / 10 | 10 / 10 | **10 / 10** |
+| Case law: answer cites the expected decision (FR · EN) | 0 / 20 | 12 / 20 (7 · 5) | **14 / 20** (9 · 5) |
+| Case law: answered from the article only | 5 | 5 | 2 |
+| Attribution: the answer names the CCJA and the decision | — | 12 / 12 | **14 / 14** |
+| An avis called a judgment | — | 0 / 2 | **0 / 2** |
+| Noise: statute question citing a decision · out-of-doc answered from one | 0 / 31 · 0 | 0 / 31 · 0 | **0 / 31 · 0** |
+| Mean latency · p95 | 3.1 s · 6.8 s | 4.1 s · 7.8 s | 4.3 s · 8.6 s |
+| Cost per LLM call | $0.00050 | $0.00064 | $0.00085 |
+
+The floor wins on three questions where the article is a strong match (#50, #51, #53): with the margin the decision doesn't qualify and the answer stops at the article; with the floor it gives the article, then the court's reading of it. It loses #46 (its decision scores 0.638) and puts a decision in the prompt of 3 statute questions, none of which the model cited. Reading the 14 answers: the article comes first in all 5 that cite both, every decision is attributed, both avis are worded as opinions, and #43 says the court applied the 2014 version of art. 864 when the source holds the 1997 text.
+
+What is still weak: English case-law questions (5 / 10), an ordonnance's reasoning (in a section that can't be quoted, so #60 is refused), and #55, where the model quoted the party's grievance twice; both quotes were dropped, so the answer was refused rather than wrong. The floor and the margin were tuned on the same 62 questions they are scored on.
 
 ### Extraction, anonymisation and citation links
 
@@ -321,7 +373,8 @@ Measured on decisions reviewed by law students (`eval/review-tally.csv`, one row
 | **Drizzle over Prisma** | Native `vector` type, HNSW index and generated `tsvector` columns declared in the schema; Prisma would need raw SQL for all of them. |
 | **1536-dimension embeddings** | pgvector's HNSW index supports at most 2000 dimensions for `vector`. |
 | **`ORDER BY distance`, not `similarity DESC`** | Postgres only uses the HNSW index when sorting by the distance operator itself. |
-| **Vector-only in v1** | Measured: every hybrid setting scored lower (see Results). |
+| **Vector-only retrieval** | Measured twice: every hybrid setting scored lower, also with the question translated for keyword search (see Results). Hybrid stays in `/ask` behind `ASK_HYBRID`, off. |
+| **Translation only for keyword search, after the threshold, never needed** | Vectors already cross languages; full-text search can't. So the question is translated only when hybrid is on, only once layer 1 has passed (a refused question pays nothing more), by the cheapest priced model, in one attempt with a 3 s timeout. A failure is logged and keyword search uses the question alone; an unusable reply is ignored but its cost still counts. `queries` keeps the translation, and its tokens and cost are added to the answer's. |
 | **Decision search: filter first, then exact vector, best section per decision** | Measured (see Results): over-fetching then filtering drops to 0.28 recall with a selective filter, and with any filter on decisions the planner goes filter-first anyway. Exact also gives each decision its closest section (`match.section`), which a chunk-level top-k can't promise. Cost: without a filter it scores every decision chunk (27 ms for ~1,200 chunks, linear). **Revisit** when `bench-search` shows the unfiltered case above ~100 ms (roughly 4,500 decision chunks, ~550 decisions, extrapolated): then rank unfiltered searches with `hnsw.iterative_scan` and over-fetch for the grouping. `DISTINCT ON (document_id) … ORDER BY document_id, distance` cannot use HNSW by construction. |
 | **`hnsw.iterative_scan = relaxed_order` in `searchByEmbedding`** | A decisions-only search over a graph mostly made of statute chunks hits the filtered-HNSW trap: the 40 candidates are statutes, the WHERE removes them all, the result is empty (measured above). pgvector ≥ 0.8 keeps scanning until k rows pass; results are re-sorted (relaxed order). `SET LOCAL` in a transaction, never `SET`: the pool would keep it on the connection. |
 | **`q` orders decisions, it never filters them** | `total` is the same with or without `q`, so pagination and counts don't depend on a similarity cut-off that would need its own calibration. A case number typed in `q` (`45/2019`, any zero-padding) is matched on `decisions.case_number` and pinned first: the tsvector keeps `045/2019` as one token, so keyword search misses `45/2019`. Whether full-text helps beyond case numbers is measured by `bench-search` once `eval/decision-search.json` is labelled, kept out until then (same rule as hybrid for statutes). |
@@ -329,7 +382,13 @@ Measured on decisions reviewed by law students (`eval/review-tally.csv`, one row
 | **`GET /api/search` merges by raw cosine, not RRF** | Articles and decisions are scored by the same model against the same query vector, so the scores compare. RRF only looks at positions: on two lists with no item in common it reduces to strict alternation, however weak the fifth decision is. |
 | **API keys stored as SHA-256, with roles (admin > reviewer > contributor)** | A database leak gives no usable key. SHA-256, not bcrypt: a 256-bit random key cannot be guessed, and a deterministic hash can be looked up by index. The key is shown once by `npm run keys:create`. 401 = unknown or revoked key, 403 = valid key, role too low. The legacy `ADMIN_API_KEY` (compared with `timingSafeEqual`) still works on the statute routes until it is retired. |
 | **Decisions chunked by section, one chunk per ground of appeal (moyen)** | A judgment has no "Article N". A size-based cut can separate a party's grievance from the court's answer, and the LLM would then present the losing argument as the holding. The last "PAR CES MOTIFS" is the dispositif (earlier ones quote the lower court). Costs are not stored. The caption (party names, but also court, case number and date) is never chunked or searchable; it is kept in `decisions.caption_text` (anonymised like any chunk: it lists the parties, so detection reads it, and the reviewer needs it) until a reviewer publishes or rejects the decision, then set to NULL. A CHECK constraint forbids a published decision with a caption. |
-| **Unpublished decisions are filtered inside every SQL query** | One predicate (`searchableDocuments`) used by vector search, keyword search, `getArticleParts`, the public document routes and `lexeme_stats`. Filtering after the search would still let a draft take a top-5 place and set `topSimilarity`. A DB test gives a draft similarity 1.0 and checks no search returns it. `/ask` stays statutes-only until an eval with published decisions. |
+| **Unpublished decisions are filtered inside every SQL query** | One predicate (`searchableDocuments`) used by vector search, keyword search, `getArticleParts`, the public document routes and `lexeme_stats`. Filtering after the search would still let a draft take a top-5 place and set `topSimilarity`. A DB test gives a draft similarity 1.0 and checks no search returns it; another checks that a draft at similarity 1.0 never reaches `/ask`'s prompt, nor lets its question through the threshold. |
+| **`/ask`: articles and decisions searched apart, then mixed (3 articles + up to 2 decisions ≥ 0.65)** | In one ranked list decisions crowd articles out. Seventeen settings were measured on retrieval, the two best on answers (see Results); the floor gave 2 more decisions cited than a margin over the best article, with no decision cited on a statute question. `ASK_MIX` and its parameter are checked at startup: `quota_floor` without a floor refuses to boot. |
+| **A decision is one source, chosen on all its sections, sent with its best one where the court speaks** | Two moyens of one judgment side by side would take two of 5 places. Choosing on quotable sections only lost 2 English questions that find their decision through its facts; sending the facts would give the model a section it may not quote. A decision with no quotable section is dropped. |
+| **Decision quotes: only where the court speaks, never a party's grievance** | Quotable: `moyen-N`, `competence`, `recevabilite`, `dispositif`, `texte` (an avis). Not: `faits` (the parties' story), `procedure` (quotes the lower court), `sommaire` (the editor). Inside a moyen the grievance comes first ("Attendu que le requérant reproche…") and its words are not the court's: quoting them would put the losing argument in the court's mouth. A zone runs from a grievance opener to the first answer marker ("Mais attendu", "Attendu en effet", "Vu l'article", "Attendu que pour infirmer…, l'arrêt", …), found on the 54 quotable sections of the published decisions; with no marker, to the end of the section (fails closed). A quote with any occurrence outside every zone is the court's. |
+| **Typed citations (`type: article \| decision`), `basis` read from them** | The same discriminator as `GET /api/search`; a decision citation carries the id that opens its public page. `basis` is computed from the citations that survived verification, not asked of the model: its label could say `mixed` after its only decision quote was dropped as a party's. |
+| **A decision says which prompt articles it applies, across versions** | Linked on act and article number, whatever the version, and the gap is written out ("the court applied the 2014 version, source 1 holds the 1997 text"). A strict version match would leave every Companies Act decision unlinked until the 2014 text is ingested. |
+| **The Ohadata headnote is its own section, never quoted** | The publisher puts its own summary before each decision (an id, keywords, the holding in its words, the parties). In a judgment it falls in the caption, which is never chunked; in an ordonnance or an avis it opened the first section, where it could be quoted as the court's words. It now becomes a `sommaire` section: still searchable, never sent, never quoted. The 11 stored decisions were split in place (`decisions:split-headnotes`), moving name-mention offsets with the text, rather than re-chunked, which would undo their anonymisation and review. |
 | **Upload limits in multipart, PDF checked by magic bytes** | The 20 MB limit stops reading before buffering; the client's `mimetype` can be faked, `%PDF-` cannot. |
 | **Zod schemas on the routes, converted for OpenAPI (no `zod-to-json-schema`, no type-provider package)** | One definition validates the request, checks the response and generates the docs, so they can't drift apart. Zod 4 converts to JSON Schema itself; the glue is ~60 lines (`src/utils/zod-fastify.ts`). A response that breaks its schema is a 500 (our bug), never a 422. |
 | **Decision metadata extracted by an LLM in a background job (pg-boss), not in the upload request** | The fallback chain can take ~90 s, longer than nginx waits, and a provider outage would turn a stored upload into a 500. pg-boss keeps the queue in the same Postgres (no Redis), so the job is sent inside the upload's transaction (`fromDrizzle`): no decision without its job, and no job that runs before its decision is committed. Provider errors retry (3, with backoff); a job that fails every retry goes to a dead-letter queue that marks the decision `needs_manual_entry`. |
@@ -377,6 +436,8 @@ Measured on decisions reviewed by law students (`eval/review-tally.csv`, one row
 - **The database was a stale witness.** A failing chunker test was first diagnosed from the stored chunks, which an older chunker had produced. Re-chunking the PDFs showed the current code didn't have the bug. Chunker questions are now answered by re-chunking the PDFs, and the database is re-ingested after the code changes.
 - **Four articles were missing, and nothing said so.** The AUPSRVE was stored with 334 articles; the Act has 338. Its PDF prints 240…244 before 236…239, and the heading rule silently dropped the block. Chunking another copy of the same Act gave 338, and comparing the two found it.
 - **A hyphen rule that broke real compounds.** Keeping the hyphen only after a known prefix (`non-`, `ex-`…) left `ex-ploité`, and joined compounds cut at a line end: `cidessus`, `dommagesintérêts`, `procèsverbal`, `fortyfive`. Letting the document decide fixed 13 articles of the AUDCG and 5 of the AUSCGIE, with the same article counts.
+- **The editor's words looked like the court's.** Avis 002/2015's quotable text opened with "Ohadata J-16-208 SOCIETES COMMERCIALES – TRANSFORMATION…": the publisher's headnote, inside the one section of an avis that may be quoted. Found while checking what a decision source holds, before any answer quoted it.
+- **`\b` doesn't know "é".** The eval's check for an avis called a judgment missed "a jugé," because in JavaScript `\b` only knows ASCII letters, so there is no word boundary between "é" and ",". Unicode lookarounds (`(?!\p{L})`) fixed it; the unit test caught it before the real run.
 - **Vitest on Windows** loaded itself twice when the project was opened as `c:\` instead of `C:\`, and every suite failed with `Cannot read properties of undefined (reading 'config')`.
 
 ---
@@ -402,7 +463,7 @@ All routes are under `/api`. Responses use one shape: `{ status: "success", data
 | `GET /api/decisions/queue` | Reviewer key | Decisions waiting for review (and drafts whose detection failed): reported first, then oldest; `ownUpload` marks the ones this key may not review |
 | `POST /api/decisions/:decisionId/report` | None | `{ reason: personal_data \| wrong_metadata \| wrong_text \| other, message?, contact? }` → `202 { reportId }`. `personal_data` takes the decision offline at once (up to 5 a day); `404` unless published, `413` over 4 KB, `429` past 5 / hour / IP |
 | `POST /api/decisions/:decisionId/publish` | Reviewer key | `409` while detection is pending, a mention is unconfirmed, court/date is missing, a section is being re-embedded, or an anonymised name is still in a published field |
-| `POST /api/ai/ask` | None | `{ question }` (3–1000 characters) → `{ found, answer, citations[], confidence, language }`; `422` invalid, `429` over 10 requests / minute / IP |
+| `POST /api/ai/ask` | None | `{ question }` (3–1000 characters) → `{ found, answer, citations[], basis, confidence, language }`; each citation is `type: article` (document, article, pages, quote) or `type: decision` (decisionId, case number, court, date, `decisionType`: `arret \| avis \| ordonnance \| autre`, section, pages, quote); `basis`: `statute \| case_law \| mixed`, null when not found; `422` invalid, `429` over 10 requests / minute / IP |
 | `GET /api/decisions` | None | Published decisions: `q?`, `court?`, `country?`, `year?`, `subject?`, `outcome?`, `act?` + `article?` + `version?`, `page`, `limit` (max 50) → `{ items, page, limit, total, totalPages }`. With `q`, ranked by each decision's closest section (`match.section`, `match.similarity`), a case number in `q` first; without, newest first. `q` orders, never removes: `total` is the same. Past the last page: 200, no items. `422` for `article` without `act` |
 | `GET /api/search` | None | `q`, `limit?` → statute articles and published decisions in one list, each with `type: article | decision`, by similarity |
 | `GET /api/stats` | None | Published decisions by court, by country and by year, plus the total |
@@ -453,6 +514,10 @@ Send the request from a UTF-8 client (Swagger at `/docs` works): Git Bash's `cur
 | `LLM_2ND_MODEL` | Yes | Second model (OpenAI), used if the primary fails |
 | `LLM_FALLBACK_MODEL` | Yes | Last model (Gemini) |
 | `MIN_SIMILARITY` | Yes | Layer-1 cutoff; below it `/ask` refuses without calling the LLM (`0.6`) |
+| `ASK_MIX` | No | What `/ask` puts in its 5 sources: `statutes` (articles only, the default), `ranked`, `quota`, `quota_floor`, `quota_margin`. The examples set the measured choice, `quota_floor` |
+| `ASK_DECISION_FLOOR` | With `quota_floor` | Lowest similarity a decision needs to take a place (`0.65`). The app refuses to start without it |
+| `ASK_DECISION_MARGIN` | With `quota_margin` | How far above the best article a decision must score (`0.03` was measured) |
+| `ASK_HYBRID` / `ASK_KEYWORD_WEIGHT` | No | `true` ranks articles with keyword search on the question and its translation (one extra call to the cheapest model); default `false`, as measured. Weight of each keyword list, default `0.5` |
 | `LLM_PROVIDER` | No | `anthropic` \| `openai` \| `google`, for the health check |
 | `NOTIFY_URL` | In production | Where reports on decisions are announced (a plain-text POST; a secret ntfy topic URL works as is). The app refuses to boot in production without it; in development the notice is printed |
 | `TRUST_PROXY` | No | Addresses of the proxies in front of the app as it sees them, comma-separated; set in `deploy/docker-compose.prod.yml` (`172.28.50.1`, plus the Next.js container's fixed IP once it exists). Never a subnet. Unset in development |
@@ -474,7 +539,10 @@ The model names must match the keys of `src/config/prices.ts`, or `cost_usd` is 
 | `npm run db:generate -- --name=<change>` | New migration from `schema.ts` |
 | `npm run db:migrate` | Apply migrations |
 | `npm run documents:evaluate-retrieval -- --mode vector` | Retrieval evaluation (`vector` \| `keyword` \| `hybrid`, `--kw-weight`, `--same-lang`) |
-| `npm run documents:evaluate-answers` | Answer evaluation through the real `/ask` pipeline (`--ids 1,2`, `--show-all`, `--out file.json`, which keeps each answer's text and detected language). Calls the LLM: costs money, and writes to `queries` with `source = eval` |
+| `npm run documents:evaluate-answers` | Answer evaluation through the real `/ask` pipeline (`--ids 1,2`, `--show-all`, `--out file.json`, which keeps each answer's text and detected language, `--mix quota_floor=0.65` to run another mix than `ASK_MIX`). By category and language, with attribution, an avis called a judgment, and noise; every answer citing a decision is printed to read. Calls the LLM: costs money, and writes to `queries` with `source = eval` |
+| `npm run ask:evaluate-mix` | Which mix fills `/ask`'s 5 sources best: 17 settings from one embedding per question, then layer 1 at every cutoff from 0.55 to 0.70 (`--detail "<setting>"`, `--out`). Retrieval only, no LLM |
+| `npm run ask:evaluate-hybrid` | Vector-only vs hybrid, with and without the question translated, same-language vs cross-language (`--detail`, `--out`). One translation per question: costs a few cents |
+| `npm run decisions:split-headnotes` | One-off: moves the Ohadata headnote out of the first section of decisions stored before the chunker knew it; dry run by default, `--apply` writes and re-embeds the two changed chunks |
 | `npm run documents:embed-missing` | Embed chunks that have no vector yet |
 | `npm run documents:set-act -- --document <uuid> --act AUDCG --version 2010` | Says which act version a statute already uploaded holds, then grades every decision's citations again |
 | `npm run decisions:evaluate-anonymisation` | Name detection evaluation on hand-labelled decisions in `eval/persons.local.json` (gitignored: real names): recall of name occurrences for rules only, LLM only and both, plus wrongly hidden and extra mentions (`--ids`, `--out` writes counts only). Calls the LLM: costs money |
@@ -485,7 +553,7 @@ The model names must match the keys of `src/config/prices.ts`, or `cost_usd` is 
 
 ### Tests
 
-697 tests in 40 files, all passing on 30 Nov 2026 with the Postgres suites included (none skipped). The LLM and the embedding provider are always mocked; only the eval scripts call them for real.
+837 tests in 47 files, all passing on 30 Nov 2026 with the Postgres suites included (none skipped). The areas below counted the first 697; the last row is what `/ask` with decisions added. The LLM and the embedding provider are always mocked; only the eval scripts call them for real.
 
 | Area | Tests | Covers |
 | --- | --- | --- |
@@ -496,6 +564,7 @@ The model names must match the keys of `src/config/prices.ts`, or `cost_usd` is 
 | Access and platform | 162 | The authorization matrix (132: 17 routes × 7 callers, plus 401/403 before 422, rate limits per IP and per key, and a check that every registered route has a row); API keys (13); CORS and the proxy chain (9); OpenAPI docs (5); `queries.source` (3) |
 | Eval helpers | 29 | Answer grading (16), extraction and anonymisation grading (8), search benchmark helpers (5) |
 | Config and test setup | 11 | Node version pins agree, `drizzle.config.ts` without a `.env`, the DB-test guard (no `TEST_DATABASE_URL`, or the dev database) |
+| `/ask` with decisions (30 Nov) | 140 | The mix strategies on #43's real numbers, one place per decision, layer 1 over both kinds; typed citations; a fake decision quote and a grievance quote dropped (real 191/2015 wording; party zones on the patterns found in the published decisions, fail-closed); a draft at similarity 1.0 never in the prompt (Postgres); `interprets` across versions; `basis`; the Ohadata headnote (detection, chunking, the in-place split with mention offsets); translation (timeout, unusable reply, cost) and hybrid fusion; the eval graders (attribution, avis wording, noise, threshold sweep) |
 
 Locally, the integration tests need their own database (never the dev one: they insert fixtures and rank over every chunk):
 
@@ -518,19 +587,21 @@ src/
   controllers/       call services, shape responses
   middleware/        requireRole (API keys with roles)
   services/          chunker, documents (ingest), embeddings, search, ask + answer (pipeline, prompt, quote
-                     verification), llm (fallback chain), queries (log), health;
+                     verification), ask-retrieval (two searches, the mix, sources), party-argument (grievance zones),
+                     translation, llm (fallback chain, one-shot cheapest call), queries (log), health;
                      decisions, decision-chunker, -extraction, -review, -report, -search, search-all, articles
     anonymisation/   rules, LLM detection, mentions and placeholders, names (HMAC, leak check)
     citations/       act table, detector, grading, LLM linking, database side
   jobs/              pg-boss queue: extract-decision, anonymise-decision, embed-decision, link-citations, notify-report
   config/            env (Zod-validated), prices per model
   db/                Drizzle schema and client
-  scripts/           evals (retrieval, answers, extraction, anonymisation; graders in lib/), ingest-decisions,
-                     redetect-citations, set-document-act, keys, embed-missing, bench-decision-search, migrate
+  scripts/           evals (retrieval, answers, mix, hybrid, extraction, anonymisation; graders in lib/),
+                     ingest-decisions, redetect-citations, split-headnotes, set-document-act, keys, embed-missing,
+                     bench-decision-search, migrate
   utils/             Zod schemas, Zod ↔ Fastify glue, response helpers, error handler
 public/              index.html (demo + case-law search), review.html (reviewers)
 deploy/              Compose file, nginx, deploy / backup / restore scripts, runbook (deploy/README.md)
-drizzle/             SQL migrations 0000–0019 (including the custom pgvector and lexeme_stats ones)
+drizzle/             SQL migrations 0000–0020 (including the custom pgvector and lexeme_stats ones)
 eval/                question sets and labels; PDFs and real names stay local (gitignored)
 docs/                data policy (FR), review-session checklist (FR), project documentation
 test/                Vitest suites: api/, services/, jobs/, scripts/, config/
@@ -542,9 +613,12 @@ test/                Vitest suites: api/, services/, jobs/, scripts/, config/
 
 **Code**
 
-- **`/ask` cites decisions**: articles and decisions retrieved separately (decisions crowd articles out of a shared top 5, see Results), typed citations (`article | decision`), quotes from a party's grievance refused, `MIN_SIMILARITY` measured again with decisions in the search.
-- **Query translation** before keyword search, then hybrid search measured again on cross-language questions.
-- **An eval for v2 answers**: by type and language, how often case law is attributed, how often a decision is cited on a statute question.
+- **The weak spots of `/ask` with decisions** (see Results):
+  - English case-law questions (5 / 10 cite the decision);
+  - an ordonnance's reasoning sits in its `procedure` section, which can't be quoted;
+  - only the quotes are checked, not the answer's own sentences: an answer can still state what an unquoted article says (#44) or paraphrase a party;
+  - the English grievance markers are untested on real text (every published decision is French).
+- **A held-out question set** for the mix and the cutoff, which were tuned on the questions they are scored on.
 - **The Next.js frontend**, including the reviewers' write actions (confirming names, fixing citations and publishing still go through the API or Swagger).
 - **Act table gaps**: the OHADA Treaty and the CCJA Rules of procedure have no versions yet, so their citations can't link; AUPSRVE 2023 is missing; some in-force dates are unverified.
 - **Known chunker limits**: articles printed out of order inherit the section path of the text around them (AUPSRVE arts. 240–244); a hyphen at a line end with no other occurrence in the Act still follows the prefix rule (2 cases in a second copy of the AUPSRVE, none in the ingested Acts).
