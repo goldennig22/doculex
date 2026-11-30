@@ -20,6 +20,8 @@ type Executor = typeof db | Tx;
 export type LinkingSubject = {
   decisionId: string;
   status: 'draft' | 'in_review' | 'published' | 'rejected';
+  /** 'pending': names are still in clear in the segments (the job is only enqueued once it is done). */
+  anonymisationStatus: 'pending' | 'done' | 'needs_manual_review';
   decisionDate: string | null;
   language: Lang;
   /** The decision's sections in reading order. Never the caption: it is never published. */
@@ -28,7 +30,10 @@ export type LinkingSubject = {
 
 export async function loadForLinking(decisionId: string): Promise<LinkingSubject | null> {
   const [row] = await db
-    .select({ status: decisions.status, decisionDate: decisions.decisionDate, documentId: decisions.documentId, language: documents.language })
+    .select({
+      status: decisions.status, anonymisationStatus: decisions.anonymisationStatus, decisionDate: decisions.decisionDate,
+      documentId: decisions.documentId, language: documents.language,
+    })
     .from(decisions)
     .innerJoin(documents, eq(documents.id, decisions.documentId))
     .where(eq(decisions.id, decisionId));
@@ -38,7 +43,7 @@ export async function loadForLinking(decisionId: string): Promise<LinkingSubject
     .from(chunks)
     .where(eq(chunks.documentId, row.documentId));
   return {
-    decisionId, status: row.status, decisionDate: row.decisionDate,
+    decisionId, status: row.status, anonymisationStatus: row.anonymisationStatus, decisionDate: row.decisionDate,
     language: langSchema.parse(row.language), segments: segmentsOf(null, parts),
   };
 }

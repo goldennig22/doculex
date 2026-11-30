@@ -22,7 +22,7 @@ const ID = '8d1f0c2e-4b7a-4e19-9c3d-5a6b7c8d9e0f';
 const MOYEN_2 = "Attendu que l'article 12 de l'Acte uniforme relatif au droit de la mer dispose … ;\n\n"
   + "Vu l'AUPSRVE ; Attendu que le juge a ordonné la saisie ; que selon l'article 44 susvisé, …";
 const subject = (over: Partial<LinkingSubject> = {}): LinkingSubject => ({
-  decisionId: ID, status: 'in_review', decisionDate: '2019-02-28', language: 'fr',
+  decisionId: ID, status: 'in_review', anonymisationStatus: 'done', decisionDate: '2019-02-28', language: 'fr',
   segments: [{ id: 'c-moyen-1', text: MOYEN_1 }, { id: 'c-moyen-2', text: MOYEN_2 }],
   ...over,
 });

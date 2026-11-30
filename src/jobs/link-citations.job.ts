@@ -23,6 +23,8 @@ export type LinkingRunResult =
   }
   | { status: 'skipped'; reason: 'not_found' | 'rejected' };
 
+export type RedetectResult = LinkingRunResult | { status: 'skipped'; reason: 'anonymisation_pending' };
+
 /** One LLM question per mention, not per article: "articles 13 à 15" is one span. */
 const spanKey = (c: Pick<SegmentCitation, 'segmentId' | 'start'>) => `${c.segmentId}:${c.start}`;
 
@@ -106,4 +108,15 @@ export async function runCitationLinking(decisionId: string, signal?: AbortSigna
     await replaceDetectedCitations(decisionId, rows);
   }
   return summary(llm);
+}
+
+/**
+ * The job, run on demand after a detector fix (npm run decisions:redetect-citations). The queue only enqueues it once
+ * anonymisation is done; this refuses a decision still waiting for it, so the LLM pass never reads a clear name.
+ * Reviewer rows are kept, like any run of the job.
+ */
+export async function redetectCitations(decisionId: string): Promise<RedetectResult> {
+  const subject = await loadForLinking(decisionId);
+  if (subject?.anonymisationStatus === 'pending') return { status: 'skipped', reason: 'anonymisation_pending' };
+  return runCitationLinking(decisionId);
 }

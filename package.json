@@ -27,7 +27,8 @@
     "keys:revoke": "tsx src/scripts/revoke-api-key.ts",
     "exam": "npx tsx src/scripts/test.ts",
     "decisions:ingest": "tsx --env-file=.env src/scripts/ingest-decisions.ts",
-    "decisions:bench-search": "tsx --env-file=.env src/scripts/bench-decision-search.ts"
+    "decisions:bench-search": "tsx --env-file=.env src/scripts/bench-decision-search.ts",
+    "decisions:redetect-citations": "tsx --env-file=.env src/scripts/redetect-citations.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.107",

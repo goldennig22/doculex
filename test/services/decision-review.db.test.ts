@@ -12,6 +12,7 @@ import { getForReview, publishDecision, reviewDecision } from '../../src/service
 import { nameHash, normaliseName } from '../../src/services/anonymisation/names';
 import { runAnonymisation } from '../../src/jobs/anonymise-decision.job';
 import { runEmbedDecision } from '../../src/jobs/embed-decision.job';
+import { redetectCitations } from '../../src/jobs/link-citations.job';
 import { replaceDetectedCitations } from '../../src/services/citations/citations.service';
 import { enqueueEmbedding } from '../../src/jobs/queue';
 import type { DetectedPersons } from '../../src/services/anonymisation/llm-detection';
@@ -298,6 +299,19 @@ describe.skipIf(!process.env.RUN_DB_TESTS)('anonymisation and review against Pos
       await expect(reviewDecision(stored.id, reviewer.id, {
         citations: [{ action: 'correct', id: wrong.id, actCode: 'AUDCG', actVersion: '2010', articleRef: '7' }],
       })).rejects.toMatchObject({ statusCode: 409 });
+    });
+
+    it('re-detecting on demand refuses a decision not anonymised yet, then replaces the rule links once it is', async () => {
+      const stored = await upload({ detect: false });
+      vi.mocked(generateText).mockClear();
+      expect(await redetectCitations(stored.id)).toEqual({ status: 'skipped', reason: 'anonymisation_pending' });
+      expect(generateText).not.toHaveBeenCalled(); // the LLM pass would have read clear names
+      expect(await linksOf(stored.id)).toEqual([]);
+
+      await runAnonymisation(stored.id);
+      expect(await redetectCitations(stored.id)).toMatchObject({ status: 'done' });
+      expect((await linksOf(stored.id)).map((r) => [r.articleRef, r.actCode, r.method]))
+        .toEqual(expect.arrayContaining([['7', 'AUDCG', 'rule']]));
     });
 
     it('the database refuses a reviewer link without who and when', async () => {
