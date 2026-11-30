@@ -3,8 +3,9 @@
 **Bilingual legal Q&A API for OHADA business law: ask in French or English, get the exact article it comes from.**
 
 [![pipeline](https://gitlab.com/wambahermann084/doculex/badges/main/pipeline.svg)](https://gitlab.com/wambahermann084/doculex/-/pipelines)
-<!-- TODO: placeholder domain, replace when the real one is live -->
-**[Live demo](https://doculex-api.fleuva.com)** · **[API docs (Swagger)](https://doculex-api.fleuva.com/docs)**
+<!-- TODO: not live yet. Uncomment with the real domain once HTTPS is up:
+**[Live demo](https://doculex-api.fleuva.com)** · **[API docs (Swagger)](https://doculex-api.fleuva.com/docs)** -->
+*Not online yet: run it locally (see [Run locally](#run-locally)); the API docs are at `/docs`.*
 
 <!-- TODO: 30-second demo GIF: one French question, one English question answered from a French article, one "not found"
 ![DocuLex demo](docs/demo.gif) -->
@@ -28,13 +29,16 @@ How these were measured, and what they don't check, is in [Results](#results).
 
 Built with Node.js 22, TypeScript, Fastify, Postgres + pgvector, Drizzle ORM, the Vercel AI SDK (Claude, with OpenAI and Gemini as fallbacks) and Vitest. CI runs on [GitLab](https://gitlab.com/wambahermann084/doculex); the GitHub repository is a mirror.
 
-**Why:** law students in Cameroon have no free place to read OHADA law next to the court decisions that apply it. Version 2 adds those decisions, linked to the articles they cite (see [Next steps](#next-steps)).
+**Why:** law students in Cameroon have no free place to read OHADA law next to the court decisions that apply it. Version 2 adds those decisions, anonymised and reviewed, each linked to the articles it cites.
 
 ---
 
 ## Status
 
-**v1 is deployed:** ingest, vector search, cited answers, CI to a VPS. A one-page demo at `/` and Swagger docs at `/docs`. **Next:** court decisions linked to articles (v2). Details in [Next steps](#next-steps).
+- **v1 (statutes Q&A) is built:** ingest, vector search, cited answers, a one-page demo at `/`, Swagger docs at `/docs`.
+- **v2 (case law) is built, without its `/ask` part:** decision upload, metadata extraction, anonymisation, human review and publication, citation links to articles, takedown, case-law search. Locally: 39 CCJA decisions ingested, 28 of them published. `/ask` does not cite decisions yet.
+- **Deployment:** the image-based pipeline (GitLab CI → registry → VPS, nginx in front) is written and tested locally, but not switched on: there is no public URL yet.
+- **Next:** `/ask` citing decisions, and a Next.js frontend. Details in [Next steps](#next-steps).
 
 ---
 
@@ -77,7 +81,7 @@ Every question writes one row to `queries`: where it stopped (`threshold`, `llm`
 - **Structured output.** The LLM must return `{ found, answer, citations: [{ source, quote }], confidence }`, validated with Zod. It answers in the language of the question, even from a source in the other language.
 - **Layer 2a, the model refuses** with `found: false` when the sources don't contain the answer.
 - **Layer 2b, quote verification.** Each citation must name a source that was sent and quote at least 20 characters found verbatim in it (case, whitespace and apostrophes normalised). Citations that fail are dropped; if none is left, the answer is not shown. A model can invent a plausible sentence; it can't make that sentence appear in Article 2.
-- **Fallback.** If Claude fails or times out, OpenAI answers, then Gemini. The model that answered is logged.
+- **Fallback.** If Claude fails or times out, OpenAI answers, then Gemini, all under **one 20 s deadline** (at most 12 s per model; a model is skipped when less than 1 s is left). The model that answered is logged.
 
 Example response (shape):
 
@@ -103,16 +107,17 @@ Example response (shape):
 flowchart LR
   subgraph Upload["Upload (contributor key, 30 / h)"]
     U[PDF or text] --> C[Chunk by section<br/>faits · moyen-N · dispositif]
-    C --> E1[Embed sections]
   end
 
-  E1 --> D[(decision: draft)]
+  C --> D[(decision: draft)]
 
   subgraph Jobs["Background jobs (pg-boss, enqueued in the upload's transaction)"]
     X[Extract metadata<br/>LLM, every field quoted<br/>and checked verbatim]
     A[Anonymise names<br/>rules ∪ LLM, names not offsets<br/>HMAC per decision]
     L[Link citations<br/>rules, then LLM picks<br/>from a closed act list]
+    E1[Embed sections<br/>anonymised text only]
     A --> L
+    A --> E1
   end
 
   D --> X
@@ -120,7 +125,7 @@ flowchart LR
   A -- names replaced --> R[(in_review)]
 
   subgraph Review["Human review (reviewer key, never the uploader)"]
-    R --> P[Confirm every name,<br/>fix metadata]
+    R --> P[Confirm every name,<br/>fix metadata and citation links]
     P --> G{Publish checks:<br/>all names confirmed?<br/>no hashed name left?<br/>court + date? embedded?}
     G -- no --> P
   end
@@ -128,6 +133,7 @@ flowchart LR
   G -- yes --> PUB[(published<br/>caption erased,<br/>links regraded)]
   P -- reject --> REJ[(rejected)]
 
+  PUB --> S0[GET /api/decisions/:id/public<br/>anonymised text + links]
   PUB --> S1[GET /api/decisions<br/>filters + meaning]
   PUB --> S2[GET /api/articles/:doc/:ref<br/>the article + decisions citing it]
   PUB --> S3[GET /api/search]
@@ -143,7 +149,7 @@ The full policy, in French for the lawyer who reviewed it, is in [`docs/politiqu
 - **Natural persons are anonymised** (parties, their lawyers, notaries, the trader behind *Établissements X*). Companies, the State, courts and the judges sitting in the case stay named. One person keeps one letter within a decision, and gets a different one in another decision.
 - **A person reviews every decision before it is public**, and the database refuses to publish while a name is unconfirmed. Clear names are erased from the database as each mention is confirmed. What stays is a keyed hash, used to check that no name reappears in the title, headnote or text.
 - **Not automated:** indirect identifiers (an address, a land title number). Reviewers flag them, and the decision stays unpublished.
-- **Before anonymisation, the clear text goes to LLM and embedding providers** (Anthropic, OpenAI, Google) for extraction, name detection and indexing. This is stated openly and was raised with the legal reviewer.
+- **Before anonymisation, the clear text goes to LLM providers** (Anthropic, OpenAI, Google) for metadata extraction and name detection. This is stated openly and was raised with the legal reviewer. The search index (embeddings) is computed only **after** anonymisation, and citation linking only ever reads anonymised text.
 - **Takedown:** anyone can report a published decision. A personal-data report takes it offline at once, before any check.
 
 <!-- TODO: replace with the reviewer's name/role and date once the lawyer has read docs/politique-donnees.md -->
@@ -151,15 +157,17 @@ The full policy, in French for the lawyer who reviewed it, is in [`docs/politiqu
 
 ### The chunker: the core of the project
 
-Legal answers have to cite an **article**, so DocuLex never splits by fixed size. `src/services/chunker.service.ts` is a pure function with no database and no PDF library, covered by 25 unit tests. It:
+Legal answers have to cite an **article**, so DocuLex never splits by fixed size. `src/services/chunker.service.ts` is a pure function with no database and no PDF library, covered by 38 unit tests. It:
 
 - **Finds article headings** (`Article 1er`, `Art.2.-`, `ARTICLE 12 bis`, `Article 35-1`) only at the start of a line, and only if they follow the article sequence. That skips the table of contents and mid-sentence references like *« conformément à l'article 28 »*.
+- **Accepts a block of articles printed out of order.** The AUPSRVE PDF prints 240…244 before 236…239, and every AUSCGIE 2014 copy found prints 485…493 before 477…484; a strict sequence lost everything after the jump. A forward jump is accepted only when the next run of headings fills the gap exactly and the sequence then resumes; anything else falls back to the strict rule.
 - **Tracks the page range** of every article, including articles that cross a page break.
-- **Cleans PDF artefacts:** repeated headers and footers (including headers that alternate between odd and even pages), words cut by a hyphen at the end of a line (`commercia-\nles` becomes `commerciales`, while `non-commerçant` keeps its hyphen), bullet glyphs, page numbers and NUL characters.
+- **Cleans PDF artefacts:** repeated headers and footers (including headers that alternate between odd and even pages, and a header glued to the first line: `(GABON)Article 67`), bullet glyphs, page numbers and NUL characters.
+- **Lets the document decide a hyphen at a line end.** `ex-⏎ploité` is joined because the Act writes *exploité* elsewhere; `procès-⏎verbal` keeps its hyphen because the Act writes *procès-verbal* mid-line; with no evidence either way, a compound prefix (`non-`, `sous-`…) keeps it.
 - **Builds a section path** for each article, such as *Livre 1 > Titre 1 > Chapitre 2 - Capacité d'exercer le commerce*. It handles headings placed after an article (French Act) and right after the article line (English Act). The path is embedded together with the article text.
 - **Splits long articles** (over 800 tokens) at sentence ends. Every part keeps its article number.
 
-On the two Acts used so far: **307 articles found in the AUDCG 2010 (French)**, with no gaps, and **919 in the Companies Act 1997 (English)**. The only gap there is Art. 705, which is missing from the PDF's own text.
+On the three Acts ingested: **307 articles in the AUDCG 2010 (French)** and **338 in the AUPSRVE 1998 (French)**, with no gaps, and **919 in the Companies Act 1997 (English)**, where the only gap is Art. 705, missing from the PDF's own text. Every chunker change is checked by re-chunking these PDFs and diffing every article against the previous version.
 
 ---
 
@@ -194,7 +202,7 @@ The two vector misses: #17 asks in English about a French article and is the fur
 
 ### Filtered vector search: filter first, or vector first?
 
-**The trap, on the two Acts.** Query: the embedding of AUSCGIE art. 275 (*"The transfer of shares shall be evidenced in writing"*); filter: `section_path LIKE 'Livre 8%'` (69 of 1,226 chunks, unrelated to the query, like `q=cession de parts&country=CI`).
+**The trap, measured on the first two Acts (before the AUPSRVE).** Query: the embedding of AUSCGIE art. 275 (*"The transfer of shares shall be evidenced in writing"*); filter: `section_path LIKE 'Livre 8%'` (69 of 1,226 chunks, unrelated to the query, like `q=cession de parts&country=CI`).
 
 | Plan | Rows (want 10) | Correct |
 | --- | --- | --- |
@@ -205,7 +213,7 @@ The two vector misses: #17 asks in English about a French article and is the fur
 
 `Rows Removed by Filter: 40` with `rows=0` in EXPLAIN ANALYZE is the symptom: the index handed over its 40 candidates, the filter removed all of them.
 
-**Decision search, per strategy** (`npm run decisions:bench-search`). Run on a **synthetic** corpus, because no real decision is ingested yet: 154 "decisions" of 8 consecutive real statute chunks each (real Gemini vectors), with courts, countries, years and citations assigned by rule. 15 questions, k = 10, recall against the exact ranking, time = Postgres execution time, "HNSW" = share of runs whose plan used the index.
+**Decision search, per strategy** (`npm run decisions:bench-search`). Run on a **synthetic** corpus, before any real decision was ingested (39 are now, locally; the benchmark has not been rerun on them): 154 "decisions" of 8 consecutive real statute chunks each (real Gemini vectors), with courts, countries, years and citations assigned by rule. 15 questions, k = 10, recall against the exact ranking, time = Postgres execution time, "HNSW" = share of runs whose plan used the index.
 
 | Filter (share of decisions) | exact | hnsw-iterative | overfetch-5 | overfetch-50 |
 | --- | --- | --- | --- | --- |
@@ -326,25 +334,29 @@ Measured on decisions reviewed by law students (`eval/review-tally.csv`, one row
 | **Zod schemas on the routes, converted for OpenAPI (no `zod-to-json-schema`, no type-provider package)** | One definition validates the request, checks the response and generates the docs, so they can't drift apart. Zod 4 converts to JSON Schema itself; the glue is ~60 lines (`src/utils/zod-fastify.ts`). A response that breaks its schema is a 500 (our bug), never a 422. |
 | **Decision metadata extracted by an LLM in a background job (pg-boss), not in the upload request** | The fallback chain can take ~90 s, longer than nginx waits, and a provider outage would turn a stored upload into a 500. pg-boss keeps the queue in the same Postgres (no Redis), so the job is sent inside the upload's transaction (`fromDrizzle`): no decision without its job, and no job that runs before its decision is committed. Provider errors retry (3, with backoff); a job that fails every retry goes to a dead-letter queue that marks the decision `needs_manual_entry`. |
 | **The extraction job is idempotent** | pg-boss runs a job at least once: it can run twice if it expires while still running or the process dies before completion is recorded. The job skips a decision that is no longer `pending`, and writes with `UPDATE … WHERE extraction_status = 'pending'`: two overlapping runs may both pay for the LLM, but only one writes. No transaction is held open across the LLM call. |
-| **Extracted fields must quote the decision** | Same discipline as `/ask`: each field comes with a quote, checked verbatim against the text sent; a date must match its quote (`10/05/2016` is 10 May); every digit of a case number must be in its quote; the CCJA never gets a country. A failing field becomes null, the others are kept. Invalid output (`NoObjectGeneratedError`) marks the decision for manual entry instead of retrying. What it can't catch, a real quote from the wrong passage (the pourvoi date), is what the extraction eval measures. |
+| **Extracted fields must quote the decision** | Same discipline as `/ask`: each field comes with a quote, checked verbatim against the text sent; a date must match its quote (`10/05/2016` is 10 May); every digit of a case number must be in its quote; the CCJA never gets a country. A failing field becomes null, the others are kept. Invalid output (`NoObjectGeneratedError`) from **any** model in the fallback chain marks the decision for manual entry instead of retrying, even when the last model then had an outage: the chain keeps and classifies every attempt's error (`FallbackChainError`), not just the last one. What it can't catch, a real quote from the wrong passage (the pourvoi date), is what the extraction eval measures. |
 | **Natural persons anonymised before publication: rules, then an LLM, then a person** | Cameroon's personal data law (Law No. 2024/017) is in force since 23 June 2026, and a party's name in a published decision is DocuLex's biggest legal risk. A background job (`anonymise-decision`, enqueued in the upload's transaction) runs two passes. **Rules** (a title or marker, then capitalised words: `M.`, `Mme`, `Monsieur`, `Maître`, `le sieur`, `Dame`, `le nommé`, `Mr`, `Mrs`, `Ets`…) are free and deterministic but blind to a bare name such as *« TCHOUPO, émancipé… »* in a quote. An **LLM** lists the persons, but is not trusted: it returns names verbatim, never offsets (a model counts tokens, not UTF-16 units, and an "almost right" offset publishes *Dame XA*), and a form not found in the text is dropped. The union is kept; every form of every person, including the upper-case surname derived from `TCHOUPO Jean-Marie`, is searched in every section, longest first (so `TCHOUPO` never splits `TCHOUPO Jean-Marie` into `X Jean-Marie`). Companies, the State, courts, and judges and clerks sitting in the case stay named; lawyers, notaries and the trader behind `Établissements KAMGA` (no legal personality of its own) do not. If the LLM fails, the rules still apply and the decision needs a manual review. |
 | **Stable placeholders, one row per mention, the clear name erased on confirmation** | The same person is `X` everywhere in a decision, the next `Y`, in order of first appearance. The chunk text holds the placeholder from the moment detection runs; `name_mentions.original_text` holds the clear name only until a reviewer confirms the mention (a CHECK forbids a confirmed mention with a clear name). Offsets point at the placeholders and move when an earlier mention of the same text is edited (`replaceSpan`, the only code that edits such a text); reviews lock the decision row, so two reviewers can't corrupt each other's offsets. A chunk whose text changed loses its embedding (a vector computed from the clear names is derived from personal data), and a re-embedding job is sent in the same transaction. |
+| **Embeddings only after anonymisation, in a job** | The upload stores sections without vectors and returns without calling any provider. The anonymisation job enqueues `embed-decision` when it saves (also on its rules-only and dead-letter paths, even when no name was found), so every vector is computed once, on anonymised text. Embedding at upload had raced detection: it could embed clear names and paid twice for every section that changed. Publish refuses a decision while a section has no vector. |
 | **Names hashed with an HMAC, keyed and scoped to the decision** | Not plain SHA-256 as for API keys: a key is 256 random bits, a name is not, and hashing every surname of a list reverses an unkeyed hash in seconds. The key (`ANONYMISATION_HMAC_KEY`) lives outside the database, and the decision id is part of the message, so the same person in two decisions can't be linked. The hash is what makes the **leak check** possible: at publish, every 1–6-word sequence of every published field (title, headnote, subject, sections, section paths) is hashed and looked up, which catches the headnote the extraction LLM wrote from the clear text without ever storing the name. |
-| **Review flow: draft → in_review → published \| rejected, anything else 409 (plus the takedown, below)** | The detection job moves a draft to `in_review`. `PATCH /api/decisions/:id` (reviewer) fixes metadata and confirms, puts back (`not_a_person`), reassigns or adds mentions, all or nothing. `POST /api/decisions/:id/publish` refuses with 409 until detection is done, every mention is confirmed, court and date are set, every chunk is embedded again and no hashed name is left; then it erases the caption. Zero mentions before detection would look like "nothing left to confirm", so a CHECK also forbids publishing a decision whose detection is not `done`. Nobody reviews their own upload: checked in the service (403), not left to the CHECK (a 500). Publishing again or rejecting resolves the decision's open reports. |
+| **Review flow: draft → in_review → published \| rejected, anything else 409 (plus the takedown, below)** | The detection job moves a draft to `in_review`. `PATCH /api/decisions/:id` (reviewer) fixes metadata and confirms, puts back (`not_a_person`), reassigns or adds mentions, and removes, corrects or adds citation links, all or nothing. `POST /api/decisions/:id/publish` refuses with 409 until detection is done, every mention is confirmed, court and date are set, every chunk is embedded again and no hashed name is left; then it erases the caption. Zero mentions before detection would look like "nothing left to confirm", so a CHECK also forbids publishing a decision whose detection is not `done`. Nobody reviews their own upload: checked in the service (403), not left to the CHECK (a 500). Publishing again or rejecting resolves the decision's open reports. |
 | **Takedown: a personal-data report takes a decision offline at once, behind a daily breaker** | `POST /api/decisions/:id/report` is public (no account needed to report your own name). Reason `personal_data` moves the decision back to `in_review` **before anyone checks**: a name left visible is the biggest legal risk, and a wrongful takedown only costs a re-publication. The other reasons are stored and notified, and the decision stays up. A public takedown is also a way to empty the site (4 addresses × 5 reports an hour = 100 decisions offline in 5 hours), so automatic takedowns stop at **5 per 24 hours**. Past that, reports are still stored and notified as "breaker open". The count runs under a Postgres advisory lock: a test fires two reports at once with one takedown left, and exactly one goes down. The answer is the same `202 { reportId }` either way, and any decision that is not published gets a `404`, like an unknown id. The notice (an ntfy topic, `NOTIFY_URL`, required in production) carries the reason, the public title and the review path, **never the reporter's message or address**: the message may hold the very name being reported. The job is enqueued in the report's transaction. |
 | **AI never overwrites a person** | Each column is written `COALESCE(column, ai_value)`: what the contributor typed wins. `generated_by` becomes `ai` only if the AI filled at least one empty field (so a row can be mixed; per-field tracking can come with the review step). `outcome` is an enum (`cassation`, `rejet`, `irrecevabilite`…) so French and English decisions can be filtered alike. |
 | **Citations stored as (act, version, article), not as a document or chunk id** | Article numbers belong to a *version* of an Act: AUDCG 1997 and 2010 number commercial leases differently (arts. 69–102 vs 101–134), so a 2008 decision's "article 7 de l'AUDCG" is not the 2010 article 7. A document id dies when a statute is deleted and uploaded again; chunk ids are recreated on re-ingest and differ per part. A statute declares what it holds (`documents.act_code`, `act_version`, set at upload or with `npm run documents:set-act`), and the article page joins on that. The version is the one named in the text ("du 17 avril 1997", "révisé"), otherwise the one in force on the decision date; less than 5 years after a revision it is only `medium` (the old version may govern the facts). |
 | **Citation detection by rules first, in two passes** | Pass 1 lists every act named in the decision (abbreviations in upper case, titles by keyword so "relatif au droit des sociétés commerciales" without the GIE still matches, out-of-corpus texts like the Code civil so they are never guessed as the next article's act). Pass 2 reads each "article(s)" with its list ("13, 14 et 15"), range ("13 à 15", capped at 30; the hyphen in "35-1" is a sub-number) and qualifiers ("alinéa 2" is never an article), then attaches the act in a fixed order: named right after, "du même Acte uniforme", "susvisé" (the earlier citation of the same article), "en son article", then the last act of the paragraph (a guess, so `medium`). A title it doesn't know stays unresolved rather than taking the paragraph's act. Matching runs on a folded copy of the text with the *same length* (no NFD: it shifts every offset after an accent). |
 | **An LLM only for references the rules can't resolve, picking from a closed list** | It gets each unresolved reference with its paragraph (anonymised text: the job is enqueued by the anonymisation job), and answers an act code from a `z.enum`, never an article number or a document id, plus the words that name the act. Kept only if the quote is verbatim in that excerpt *and* our own act table reads the same act in it; "l'Acte uniforme" alone names nothing. The rules' links are saved before the call, so a provider outage loses nothing. Every link is stored, unresolved ones as `low` for review; the public article page shows `high` and `medium` links of published decisions only (`searchableDocuments`). The publish step grades the links again with the final date. |
+| **Reviewers fix citation links without deleting anything** | `remove` turns a link into `method = reviewer`, `confidence = low` with the reason `removed_by_reviewer`: every public reader already hides `low`, so no reader needed a new filter, and the history stays. `correct` keeps the old link the same way (`corrected_by_reviewer`) and adds a `high` reviewer link with the same section and words; `add` records one the detector missed. A CHECK requires who (`reviewed_by`) and when on every reviewer row, and regrading or a new run of the linking job never touches reviewer rows. After a detector fix, `npm run decisions:redetect-citations` reruns linking on decisions already linked (never on one not anonymised yet). |
+| **A public decision page that can't show review data** | `GET /api/decisions/:id/public` answers only for a published decision (`searchableDocuments`, the same 404 otherwise) and selects its fields one by one: metadata, anonymised sections, `high`/`medium` links with the statute to open. Never a status, caption, name mention, reviewer or source URL (the original may show names). It is in the name-leak scan, and the authorization matrix now fails when any registered route has no row. |
 | **LLM always mocked in tests** | Tests stay fast, free and deterministic; quality is measured separately by the eval scripts. |
 | **Two refusal layers** | The threshold is free and stops clear noise; the LLM catches near misses the threshold can't separate (see the relevance threshold above). |
 | **Citations by source number + quote verification** | The model cites `source: 1`, never an article number it could invent; the server maps it to document, article and pages, and drops any quote not found in that source. |
 | **Minimum quote length (20 characters)** | An empty quote is a substring of every text; a short one (*"de commerce"*) matches most articles. Neither proves anything. |
-| **Three-model fallback (Claude → OpenAI → Gemini)** | Providers fail independently; an answer from the fallback beats a 500. The model that answered is logged. |
-| **One `queries` row per question, every path** | Each refusal layer, error rate, cost and latency can be measured from production data, not guessed. Logging failures are reported but never break an answer. |
+| **Three-model fallback (Claude → OpenAI → Gemini), under one deadline** | Providers fail independently; an answer from the fallback beats a 500. Each model used to get its own 10 s, so a person could wait about 30 s; now the chain has one deadline (20 s for `/ask`, 90 s in the jobs) and each attempt gets at most 12 s (30 s in the jobs), so a hanging model still leaves time for the next. The model that answered is logged. |
+| **One `queries` row per question, every path, tagged by source** | Each refusal layer, error rate, cost and latency can be measured from production data, not guessed. Logging failures are reported but never break an answer. `source` is `api` or `eval` (the answer eval's paid runs); rows logged before that column are left NULL, since API and eval rows can't be told apart after the fact. |
 | **Answer eval without an LLM judge** | A judge would be a second model to trust and pay for. Verified citations to expected articles are deterministic; the meaning is checked by reading the printed misses. |
 | **Rate limits: a global ceiling, and lower ones where a route costs money or writes (`@fastify/rate-limit`)** | Every route: 300 / min / IP. The database-only public routes cost CPU and connections too; at first only the paid routes were limited. `/ask` (an LLM call): 10 / min / IP. The public searches (`GET /api/decisions`, `GET /api/search`) embed `q`, a cheap but paid call: 60 / min / IP. Reports, the only public write: 5 / hour / IP, with a body under 4 KB. Decision uploads (embedding every section): 30 / hour **per API key**, not per IP, so a leaked key used from many addresses still gets only 30. This works because the limit runs after `requireRole`, which sets the key. Each upload is also capped at 150 pages and 200 chunks (the largest of the first 39 real decisions has 16 pages and 21 chunks). Fixed window, kept in memory (one process on one VPS). The library bounds memory with an LRU and sends `retry-after`, which a hand-written `Map` would not. |
-| **`trustProxy` set to the proxy's address, not `true`** | Behind nginx every request comes from the proxy; as the container sees it, that is the Docker network's gateway (`172.28.50.1`), not `127.0.0.1`. Without it all clients share one rate-limit bucket; trusting any proxy would let a client fake `X-Forwarded-For`. |
+| **`trustProxy` set to the proxies' addresses, not `true`** | Behind nginx every request comes from the proxy; as the container sees it, that is the Docker network's gateway (`172.28.50.1`), not `127.0.0.1`. Without it all clients share one rate-limit bucket; trusting any proxy would let a client fake `X-Forwarded-For`. When the Next.js server calls the API, it is a second hop: its fixed address is added to the list (tested: the real client survives both hops, an unlisted container can't choose its IP). See `deploy/README.md`. |
+| **CORS for one exact origin (`WEB_ORIGIN`), with `@fastify/cors`** | Only the frontend's origin is echoed, never `*`, and other origins get no header at all. No credentials mode: callers authenticate with `x-api-key`, not cookies. Unset, the API sends no CORS headers. The plugin answers preflights on every route, which a hand-written hook would have to get right. |
 | **Global error handler, `requestId` in every error** | 5xx responses never contain SQL, query parameters, stack traces or provider messages; the full error (with a Drizzle error's `cause`) is logged under the same request id. |
 | **`ON DELETE CASCADE` on `chunks.document_id`** | Deleting a document is one atomic statement; no orphan chunks if the second of two deletes fails. |
 
@@ -362,6 +374,9 @@ Measured on decisions reviewed by law students (`eval/review-tally.csv`, one row
 - **An empty quote passed verification:** `"any text".includes("")` is `true`. Caught while writing the unit tests, before any real traffic.
 - **A test fixture that could never pass.** The extraction DB test built its judgment from the fixture's chunks in reverse order, which put the facts before the procedure, so no procedure section existed and the test failed on a fresh database. Found when the CI-like run was repeated locally for Weekend 10.
 - **"Anything else is a 409" had a hole.** `PATCH { status: "draft" }` on a draft returned 200: the service checked only the statuses it expected. The illegal-transition test caught it; every requested status now goes through `assertTransition`.
+- **The database was a stale witness.** A failing chunker test was first diagnosed from the stored chunks, which an older chunker had produced. Re-chunking the PDFs showed the current code didn't have the bug. Chunker questions are now answered by re-chunking the PDFs, and the database is re-ingested after the code changes.
+- **Four articles were missing, and nothing said so.** The AUPSRVE was stored with 334 articles; the Act has 338. Its PDF prints 240…244 before 236…239, and the heading rule silently dropped the block. Chunking another copy of the same Act gave 338, and comparing the two found it.
+- **A hyphen rule that broke real compounds.** Keeping the hyphen only after a known prefix (`non-`, `ex-`…) left `ex-ploité`, and joined compounds cut at a line end: `cidessus`, `dommagesintérêts`, `procèsverbal`, `fortyfive`. Letting the document decide fixed 13 articles of the AUDCG and 5 of the AUSCGIE, with the same article counts.
 - **Vitest on Windows** loaded itself twice when the project was opened as `c:\` instead of `C:\`, and every suite failed with `Cannot read properties of undefined (reading 'config')`.
 
 ---
@@ -375,13 +390,14 @@ All routes are under `/api`. Responses use one shape: `{ status: "success", data
 | Method + path | Auth | Description |
 | --- | --- | --- |
 | `GET /api/health` | None | Database (pgvector installed) and LLM provider status; `503` if the database is down, `degraded` if only the LLM is |
-| `POST /api/documents/upload` | `x-api-key` | Multipart: `file` (PDF, max 20 MB), `title`, `language` (`fr`\|`en`), `sourceUrl?`, `actCode?` + `actVersion?` (e.g. `AUDCG` + `2010`, both or neither) → stored document; `409` if a document already holds that act version in that language |
+| `POST /api/documents/upload` | `x-api-key` | Multipart: `file` (PDF, max 20 MB), `title`, `language` (`fr`\|`en`), `sourceUrl?`, `actCode` + `actVersion` (required, e.g. `AUDCG` + `2010`; the version must be in the act table) → stored document, then every decision's citations are graded again; `409` if a document already holds that act version in that language |
 | `GET /api/articles/:documentId/:articleRef` | None | An article (every part) and the published decisions citing it, newest first, with court, date, headnote and how each cites it; `12 bis` is sent as `12%20bis` (`1er` works); `404` unknown article or not a statute, `422` invalid ref |
 | `GET /api/documents` | None | List documents |
 | `GET /api/documents/:documentId/show` | None | One document; `422` if the id isn't a uuid, `404` if no such document |
 | `DELETE /api/documents/:documentId/delete` | `x-api-key` | Delete a document and its chunks; `422` if the id isn't a uuid, `404` if no such document |
 | `GET /api/decisions/:decisionId` | Reviewer key | A decision for review: metadata, the whole anonymised text, each name mention with its context and, until confirmed, the clear name; every citation found, with its act, version and confidence; the number of open reports |
-| `PATCH /api/decisions/:decisionId` | Reviewer key | `{ metadata?, mentions?: [{ id, action: confirm \| not_a_person \| reassign }], addMentions?, anonymisationChecked?, status?: in_review \| rejected }`; `403` own upload, `409` illegal transition or published/rejected decision |
+| `PATCH /api/decisions/:decisionId` | Reviewer key | `{ metadata?, mentions?: [{ id, action: confirm \| not_a_person \| reassign }], addMentions?, citations?: [{ action: remove \| correct \| add, … }], anonymisationChecked?, status?: in_review \| rejected }`; `403` own upload, `404` a mention or link of another decision, `409` illegal transition, published/rejected decision, or a link already removed |
+| `GET /api/decisions/:decisionId/public` | None | A published decision: metadata, the anonymised sections in reading order, and the articles it cites (`high`/`medium`), each with the ingested statute to open; `404` unless published |
 | `POST /api/decisions` | Contributor key | Multipart: `file` (PDF) or `text`, `title`, `language`, `sourceName`, optional metadata → a draft; `422` over 150 pages or 200 chunks, `429` past 30 / hour for the key |
 | `GET /api/decisions/queue` | Reviewer key | Decisions waiting for review (and drafts whose detection failed): reported first, then oldest; `ownUpload` marks the ones this key may not review |
 | `POST /api/decisions/:decisionId/report` | None | `{ reason: personal_data \| wrong_metadata \| wrong_text \| other, message?, contact? }` → `202 { reportId }`. `personal_data` takes the decision offline at once (up to 5 a day); `404` unless published, `413` over 4 KB, `429` past 5 / hour / IP |
@@ -400,7 +416,7 @@ curl -X POST http://localhost:3000/api/ai/ask -H "content-type: application/json
 
 ## Run locally
 
-Requirements: Node.js 22 (see `.nvmrc`) and Docker.
+Requirements: Node.js 22, at least 22.12 (see `.nvmrc`; `engine-strict` makes `npm` refuse any other major) and Docker.
 
 ```bash
 git clone <repo-url> doculex && cd doculex
@@ -417,9 +433,11 @@ Upload a document:
 curl -X POST http://localhost:3000/api/documents/upload \
   -H "x-api-key: $ADMIN_API_KEY" \
   -F "title=Acte uniforme OHADA du 15 décembre 2010 portant sur le droit commercial général" \
-  -F "language=fr" \
+  -F "language=fr" -F "actCode=AUDCG" -F "actVersion=2010" \
   -F "file=@./ohada-acte-uniforme-2010-droit-commercial.pdf"
 ```
+
+Send the request from a UTF-8 client (Swagger at `/docs` works): Git Bash's `curl` on Windows stores accented titles in the console's code page.
 
 ### Environment variables
 
@@ -437,10 +455,11 @@ curl -X POST http://localhost:3000/api/documents/upload \
 | `MIN_SIMILARITY` | Yes | Layer-1 cutoff; below it `/ask` refuses without calling the LLM (`0.6`) |
 | `LLM_PROVIDER` | No | `anthropic` \| `openai` \| `google`, for the health check |
 | `NOTIFY_URL` | In production | Where reports on decisions are announced (a plain-text POST; a secret ntfy topic URL works as is). The app refuses to boot in production without it; in development the notice is printed |
-| `TRUST_PROXY` | No | Address of the reverse proxy as the app sees it; set in `deploy/docker-compose.prod.yml` (`172.28.50.1`). Unset in development |
+| `TRUST_PROXY` | No | Addresses of the proxies in front of the app as it sees them, comma-separated; set in `deploy/docker-compose.prod.yml` (`172.28.50.1`, plus the Next.js container's fixed IP once it exists). Never a subnet. Unset in development |
+| `WEB_ORIGIN` | No | The web frontend's exact origin for CORS, e.g. `http://localhost:3001` (no path, no trailing slash, no `*`). Unset: no CORS headers |
 | `EMBEDDING_PARALLEL_CALLS` | No | Default `2`, gentle on free-tier rate limits |
 | `PORT` | No | Default `3000` |
-| `TEST_DATABASE_URL` / `RUN_DB_TESTS` | Tests only | A separate, migrated database for the Postgres integration tests, and `1` to run them |
+| `TEST_DATABASE_URL` / `RUN_DB_TESTS` | Tests only | A separate, migrated database for the Postgres integration tests, and `1` to run them. With `RUN_DB_TESTS` and no `TEST_DATABASE_URL`, or the same database as `DATABASE_URL`, the run stops at once with one message |
 
 The model names must match the keys of `src/config/prices.ts`, or `cost_usd` is logged as `null`.
 
@@ -455,37 +474,28 @@ The model names must match the keys of `src/config/prices.ts`, or `cost_usd` is 
 | `npm run db:generate -- --name=<change>` | New migration from `schema.ts` |
 | `npm run db:migrate` | Apply migrations |
 | `npm run documents:evaluate-retrieval -- --mode vector` | Retrieval evaluation (`vector` \| `keyword` \| `hybrid`, `--kw-weight`, `--same-lang`) |
-| `npm run documents:evaluate-answers` | Answer evaluation through the real `/ask` pipeline (`--ids 1,2`, `--show-all`, `--out file.json`). Calls the LLM: costs money, and writes to `queries` |
+| `npm run documents:evaluate-answers` | Answer evaluation through the real `/ask` pipeline (`--ids 1,2`, `--show-all`, `--out file.json`, which keeps each answer's text and detected language). Calls the LLM: costs money, and writes to `queries` with `source = eval` |
 | `npm run documents:embed-missing` | Embed chunks that have no vector yet |
 | `npm run documents:set-act -- --document <uuid> --act AUDCG --version 2010` | Says which act version a statute already uploaded holds, then grades every decision's citations again |
 | `npm run decisions:evaluate-anonymisation` | Name detection evaluation on hand-labelled decisions in `eval/persons.local.json` (gitignored: real names): recall of name occurrences for rules only, LLM only and both, plus wrongly hidden and extra mentions (`--ids`, `--out` writes counts only). Calls the LLM: costs money |
 | `npm run decisions:ingest -- --dir eval/decisions-pdf` | Uploads a folder of decision PDFs (named by reference, never by party; optional `<name>.json` with known metadata) through the real path and runs the jobs. `--publish-unreviewed` confirms every detected name **unread** and publishes: local benchmark data only, refused in production. Calls the LLM: costs money |
 | `npm run decisions:bench-search` | Filtered vector search, measured: recall and Postgres execution time of exact vs HNSW vs over-fetch per filter, which plan ran, `--explain` for the API's real plans; vector vs keyword when `eval/decision-search.json` is labelled. Embeds each question once (cached in `eval/.cache/`) |
+| `npm run decisions:redetect-citations -- --case "101/2015"` | Runs citation linking again after a detector or act-table fix (`--id`, repeatable, `--case` or `--all`): rule and LLM links replaced, reviewer links kept, before/after counts printed. Refuses a decision not anonymised yet. Calls the LLM for references with no act: costs money |
 | `npm run decisions:evaluate-extraction` | Metadata extraction evaluation on the hand-labelled `eval/decisions.json`: per field correct / missed / invented / wrong (`--ids`, `--judge` to grade subjects y/n, `--out`). Calls the LLM: costs money |
 
 ### Tests
 
-619 test cases. The LLM and the embedding provider are always mocked; only the eval scripts call them for real.
+697 tests in 40 files, all passing on 30 Nov 2026 with the Postgres suites included (none skipped). The LLM and the embedding provider are always mocked; only the eval scripts call them for real.
 
-| Suite | Tests | Covers |
+| Area | Tests | Covers |
 | --- | --- | --- |
-| Chunker | 25 | Headings, page ranges, header/footer and hyphen cleaning, section paths, long-article splits |
-| Search | 16 | 9 unit (RRF, language detection, de-duplication) + 7 against real Postgres + pgvector |
-| Ask service | 11 | Every `stopped_at` path, citation mapping, the three-model fallback, a failed log insert |
-| Answer helpers | 11 | Quote verification (missing source, wrong quote, empty/short quote, normalisation) and cost |
-| `/ask` route | 10 | `422`, `429` per IP (invalid requests count too), its own bucket, no leak in a `500` |
-| Authorization matrix | 124 | Every route × every caller (none, malformed, revoked, legacy, contributor, reviewer, admin) → its status; 401/403 before 422; reports: an identical `202` body either way, `422`, `413`, `429` on the 6th; uploads limited per key; the global ceiling; `/review` |
-| Reports against Postgres | 15 | Takedown on `personal_data` (gone from search, job sent in the transaction), other reasons stay up, `404` for every unpublished status, the breaker, two simultaneous reports with one takedown left, the review view and queue after a takedown, republish or reject resolves, the notice never carries the message or address, retries on a non-2xx |
-| Answer grading | 9 | Eval verdicts, percentiles, summary |
-| Upload route | 7 | `401`, `422`, `413`, `201`, `500` without internals |
-| Delete route | 3 | `422`, `404`, `200` |
-| Health | 3 | `ok`, `degraded`, `503` |
-| Anonymisation (pure) | 65 | Rules (titles, functions, companies, sole traders, judges), derived surnames, Unicode boundaries, stable placeholders, a quoted name with no title, longest form first, `replaceSpan` offsets, HMAC, leak check, all 16 status transitions |
-| Anonymisation job | 9 | LLM mocked: names replaced, no name in the job output, rules only on bad output, retry on provider errors, idempotent |
-| Review routes | 20 | `401`/`403` per route, `422` bodies, `409` passed on |
-| Review against Postgres | 26 | Detection, mentions and hashes, publish refused with unconfirmed mentions, illegal transitions, reject, `not_a_person` offsets, `addMentions`, four eyes, and a leak test: no fixture party name in any published API response (the searches and the article page included), with a check that every `/api` route is scanned or exempt with a reason |
-| Decision search | 44 | 23 pure (case-number matching, pagination, merge order) and `422`s + 21 against Postgres: each filter (year boundaries, stemmed subject, `low` citations excluded), last page and past the end, ranking by best section, case number first, drafts that match every filter and are closest to `q` never in any search or count, articles and decisions merged, a decisions-only vector search among closer statute chunks |
-| Search benchmark helpers | 5 | Recall@k, percentiles, chunks grouped into decisions, case-number keys |
+| Statutes and `/ask` | 118 | Chunker (38: headings, out-of-order blocks, page ranges, headers, page breaks, hyphens decided by the document, section paths, splits); search (16, 7 against real pgvector); the ask pipeline (13: every `stopped_at` path, the source tag); the fallback chain (9: one deadline under fake timers, every attempt's error kept and classified); quote verification and cost (11); the `/ask` route (12); upload, delete, health (19) |
+| Decisions: upload to links | 238 | Decision chunker (21), upload route and size caps (18); metadata extraction (41, 11 against Postgres: quotes checked, jobs idempotent, unusable output from any model goes to manual entry); anonymisation (75: rules, derived surnames, placeholders, offsets, HMAC, leak check, the job); citations (83: detector with real CCJA wording such as "157-1)", grading, LLM linking, the job) |
+| Review, publish, takedown | 75 | Review routes (20) and the PATCH schema (4); against Postgres (36): detection, mentions, publish refused until everything holds, illegal transitions, four eyes, citation links removed/corrected/added with who and when, re-detection refused before anonymisation, embeddings enqueued only after it, and a leak test (no fixture party name in any published response, every `/api` route scanned or exempt with a reason); reports and the takedown breaker (15) |
+| Public reads | 64 | Decision search (48, 25 against Postgres: each filter, ranking, drafts never in any result or count, the public decision page); the article page (10); visibility of unpublished decisions in every search (6) |
+| Access and platform | 162 | The authorization matrix (132: 17 routes × 7 callers, plus 401/403 before 422, rate limits per IP and per key, and a check that every registered route has a row); API keys (13); CORS and the proxy chain (9); OpenAPI docs (5); `queries.source` (3) |
+| Eval helpers | 29 | Answer grading (16), extraction and anonymisation grading (8), search benchmark helpers (5) |
+| Config and test setup | 11 | Node version pins agree, `drizzle.config.ts` without a `.env`, the DB-test guard (no `TEST_DATABASE_URL`, or the dev database) |
 
 Locally, the integration tests need their own database (never the dev one: they insert fixtures and rank over every chunk):
 
@@ -503,44 +513,51 @@ In CI, a `pgvector/pgvector:pg17` service starts empty: every migration is appli
 
 ```
 src/
-  routes/        URL → controller mapping, API-key group
-  controllers/   validate input, call services, shape responses
-  services/      chunker, documents (ingest), embeddings, search, ask (pipeline + fallback),
-                 answer (prompt, schema, quote verification), queries (log), health
-  jobs/          pg-boss queue (started by server.ts): extract-decision, anonymise-decision, embed-decision
-  middleware/    requireRole (API keys with roles)
-  config/        env (Zod-validated), prices per model
-  db/            Drizzle schema and client
-  scripts/       eval-retrieval, eval-answers (+ lib/answer-grading), eval-extraction (+ lib/extraction-grading),
-                 eval-anonymisation (+ lib/anonymisation-grading), embed-missing
-  utils/         Zod schemas, validator, response helpers, error handler
-drizzle/         SQL migrations (including the custom pgvector and lexeme_stats ones)
-eval/            questions.json (answers) and decisions.json (extraction): the evaluation sets
-test/            Vitest suites: api/ (routes), services/, scripts/
+  app.ts, server.ts  app wiring; server.ts also starts the pg-boss workers (tests never start one)
+  routes/            URL → controller, route schemas (routes/schemas: OpenAPI, examples)
+  controllers/       call services, shape responses
+  middleware/        requireRole (API keys with roles)
+  services/          chunker, documents (ingest), embeddings, search, ask + answer (pipeline, prompt, quote
+                     verification), llm (fallback chain), queries (log), health;
+                     decisions, decision-chunker, -extraction, -review, -report, -search, search-all, articles
+    anonymisation/   rules, LLM detection, mentions and placeholders, names (HMAC, leak check)
+    citations/       act table, detector, grading, LLM linking, database side
+  jobs/              pg-boss queue: extract-decision, anonymise-decision, embed-decision, link-citations, notify-report
+  config/            env (Zod-validated), prices per model
+  db/                Drizzle schema and client
+  scripts/           evals (retrieval, answers, extraction, anonymisation; graders in lib/), ingest-decisions,
+                     redetect-citations, set-document-act, keys, embed-missing, bench-decision-search, migrate
+  utils/             Zod schemas, Zod ↔ Fastify glue, response helpers, error handler
+public/              index.html (demo + case-law search), review.html (reviewers)
+deploy/              Compose file, nginx, deploy / backup / restore scripts, runbook (deploy/README.md)
+drizzle/             SQL migrations 0000–0019 (including the custom pgvector and lexeme_stats ones)
+eval/                question sets and labels; PDFs and real names stay local (gitignored)
+docs/                data policy (FR), review-session checklist (FR), project documentation
+test/                Vitest suites: api/, services/, jobs/, scripts/, config/
 ```
 
 ---
 
 ## Next steps
 
-**Phase 1 (v1, by end of November)**
+**Code**
 
-- ~~`/ask` with verified citations, two-layer `found: false`, model fallback, rate limit, query log, error handler, cascade delete~~ (Weekend 5, done)
-- ~~Run the answer eval and fill in the Answer quality table~~ (done, see Results)
-- ~~Pass the question's language to the model explicitly~~ (done: 21 / 31 → 30 / 31 answers in the right language)
-- One overall deadline for the fallback chain: today each of the 3 models gets 10 s, so the worst case is about 30 s
-- Real prices for the two fallback models in `src/config/prices.ts` (the Claude price is real; the eval never reached a fallback)
-- ~~Deploy to a VPS from GitLab CI: Docker image per commit, nginx in front (see `deploy/README.md`)~~ (done); HTTPS once the domain is set up
-- ~~Swagger docs at `/docs`, generated from the Zod schemas; a one-page demo at `/`~~ (done)
-- Query translation for cross-language keyword search, then re-measure hybrid
+- **`/ask` cites decisions**: articles and decisions retrieved separately (decisions crowd articles out of a shared top 5, see Results), typed citations (`article | decision`), quotes from a party's grievance refused, `MIN_SIMILARITY` measured again with decisions in the search.
+- **Query translation** before keyword search, then hybrid search measured again on cross-language questions.
+- **An eval for v2 answers**: by type and language, how often case law is attributed, how often a decision is cited on a statute question.
+- **The Next.js frontend**, including the reviewers' write actions (confirming names, fixing citations and publishing still go through the API or Swagger).
+- **Act table gaps**: the OHADA Treaty and the CCJA Rules of procedure have no versions yet, so their citations can't link; AUPSRVE 2023 is missing; some in-force dates are unverified.
+- **Known chunker limits**: articles printed out of order inherit the section path of the text around them (AUPSRVE arts. 240–244); a hyphen at a line end with no other occurrence in the Act still follows the prefix rule (2 cases in a second copy of the AUPSRVE, none in the ingested Acts).
+- Real prices for the two fallback models in `src/config/prices.ts`, and source links from citations to the original PDF.
 
-**Phase 2 (v2, December–January)**
+**Outside the code**
 
-- Court decisions (CCJA and Cameroonian courts): ~~upload~~, ~~LLM metadata extraction in a background job~~ (Weekend 9: label `eval/decisions.json` and run the extraction eval), ~~human review~~, ~~anonymisation of personal names~~ (Weekend 10: label `eval/persons.local.json` and run the anonymisation eval)
-- ~~Links from each article to the decisions that cite it~~ (Weekend 11: set the act of the two ingested statutes with `documents:set-act`, then label citations for an eval)
-- ~~Filtered case-law search, one search box, counts~~ (Weekend 12). To do: ingest 30–50 real decisions (`decisions:ingest`), run `decisions:bench-search` on them instead of the synthetic corpus, label `eval/decision-search.json` and measure keyword search on decisions
+- A domain, HTTPS and the first real deploy; spending caps on every provider before the URL is public.
+- The legal review of `docs/politique-donnees.md` (retention periods, transfers to US providers), then a retention job.
+- Review sessions with law students, which fill the extraction, anonymisation and linking table above, and 100+ published decisions.
+- Labelling `eval/decision-search.json` and the 20 draft case-law questions.
 
-**Not planned for v1:** user accounts, a polished frontend (a separate Next.js app comes in Phase 3), re-ranking models, OCR for scanned PDFs.
+**Not planned:** user accounts, re-ranking models, OCR for scanned PDFs.
 
 ---
 
