@@ -4,6 +4,7 @@ import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { createOpenAI } from '@ai-sdk/openai';
 import type { z } from 'zod';
 import { env } from '../config/env';
+import { PRICES_PER_MTOK } from '../config/prices';
 
 const anthropic = createAnthropic({ apiKey: env.ANTHROPIC_API_KEY });
 const openAI = createOpenAI({ apiKey: env.OPENAI_API_KEY });
@@ -114,4 +115,50 @@ export async function generateObjectWithFallback<OUT>(req: StructuredRequest<OUT
     }
   }
   throw new FallbackChainError(req.label, failures);
+}
+
+/**
+ * The model with the lowest price per call of `inputTokens` in and `outputTokens` out, among those with a price;
+ * the first in chain order on a tie (today all three cost the same, so the primary). Throws when none has a price:
+ * "the cheapest" would then be a guess.
+ */
+export function cheapestModel<M extends { name: string }>(
+  models: M[], prices: Record<string, { input: number; output: number }>, inputTokens: number, outputTokens: number,
+): M {
+  let best: { m: M; cost: number } | null = null;
+  for (const m of models) {
+    const p = prices[m.name];
+    if (!p) continue;
+    const cost = inputTokens * p.input + outputTokens * p.output;
+    if (best === null || cost < best.cost) best = { m, cost };
+  }
+  if (best === null) throw new Error(`No price for any of ${models.map((m) => m.name).join(', ')} (config/prices.ts)`);
+  return best.m;
+}
+
+/** A translation: ~60 tokens in (instruction and question), ~40 out. */
+const SHORT_CALL = { inputTokens: 60, outputTokens: 40 };
+
+export type TextRequest = {
+  label: string;
+  system: string;
+  prompt: string;
+  /** One attempt on the cheapest model, no retry, no fallback: the caller can go on without the answer. */
+  timeoutMs: number;
+};
+
+/** Plain text from the cheapest model, one attempt. Throws on timeout or a provider error: the caller decides. */
+export async function generateTextOnce(req: TextRequest): Promise<{
+  text: string; usage: Pick<LanguageModelUsage, 'inputTokens' | 'outputTokens'>; modelName: string;
+}> {
+  const m = cheapestModel(MODELS, PRICES_PER_MTOK, SHORT_CALL.inputTokens, SHORT_CALL.outputTokens);
+  const timeout = timeoutSignal(req.timeoutMs);
+  try {
+    const res = await generateText({
+      model: m.model, system: req.system, prompt: req.prompt, maxRetries: 0, abortSignal: timeout.signal,
+    });
+    return { text: res.text, usage: res.usage, modelName: m.name };
+  } finally {
+    timeout.clear();
+  }
 }

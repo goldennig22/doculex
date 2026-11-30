@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { generateText, NoObjectGeneratedError } from 'ai';
 import { z } from 'zod';
 import {
-  attemptTimeoutMs, FallbackChainError, generateObjectWithFallback, invalidOutputOf, MIN_ATTEMPT_MS,
+  attemptTimeoutMs, cheapestModel, FallbackChainError, generateObjectWithFallback, generateTextOnce, invalidOutputOf, MIN_ATTEMPT_MS,
 } from '../../src/services/llm.service';
 import { noObject, outage } from '../fixtures/ccja-judgment';
 
@@ -10,6 +10,12 @@ import { noObject, outage } from '../fixtures/ccja-judgment';
 vi.mock('ai', async (importOriginal) => ({
   ...(await importOriginal<typeof import('ai')>()),
   generateText: vi.fn(),
+}));
+// The test models (vitest.config.ts): the second is the cheapest, so generateTextOnce must pick it
+vi.mock('../../src/config/prices', () => ({
+  PRICES_PER_MTOK: {
+    'test-primary': { input: 1, output: 5 }, 'test-second': { input: 0.1, output: 0.5 }, 'test-fallback': { input: 1, output: 5 },
+  },
 }));
 
 type GenArgs = Parameters<typeof generateText>[0];
@@ -110,5 +116,47 @@ describe('invalidOutputOf', () => {
 
   it('accepts a bare NoObjectGeneratedError', () => {
     expect(NoObjectGeneratedError.isInstance(invalidOutputOf(noObject()))).toBe(true);
+  });
+});
+
+describe('cheapestModel', () => {
+  const models = [{ name: 'primary' }, { name: 'second' }, { name: 'fallback' }];
+
+  it('picks the lowest price for the call, weighing input and output', () => {
+    const prices = { primary: { input: 1, output: 5 }, second: { input: 0.1, output: 8 }, fallback: { input: 0.5, output: 4 } };
+    expect(cheapestModel(models, prices, 60, 40).name).toBe('fallback'); // 220 vs 326 vs 180
+    expect(cheapestModel(models, prices, 10_000, 1).name).toBe('second'); // long input, short output
+  });
+
+  it('on a tie, keeps chain order: today all three cost the same, so the primary', () => {
+    const same = { input: 0.1, output: 0.5 };
+    expect(cheapestModel(models, { primary: same, second: same, fallback: same }, 60, 40).name).toBe('primary');
+  });
+
+  it('skips a model with no price, and throws when none has one', () => {
+    expect(cheapestModel(models, { fallback: { input: 9, output: 9 } }, 60, 40).name).toBe('fallback');
+    expect(() => cheapestModel(models, {}, 60, 40)).toThrow(/No price/);
+  });
+});
+
+describe('generateTextOnce: one attempt, then the caller decides', () => {
+  it('returns the text from a single call with no SDK retry', async () => {
+    gen.mockResolvedValueOnce({ text: 'What is a de facto partnership?', usage: { inputTokens: 52, outputTokens: 9 } } as unknown as Awaited<ReturnType<typeof generateText>>);
+
+    const res = await generateTextOnce({ label: '[t]', system: 's', prompt: 'p', timeoutMs: 3_000 });
+
+    expect(res).toMatchObject({ text: 'What is a de facto partnership?', usage: { inputTokens: 52 }, modelName: 'test-second' });
+    expect(gen).toHaveBeenCalledTimes(1);
+    expect(gen.mock.calls[0][0]).toMatchObject({ maxRetries: 0 });
+  });
+
+  it('aborts at the timeout and throws, without trying another model', async () => {
+    gen.mockImplementation(hang);
+    const pending = expect(generateTextOnce({ label: '[t]', system: 's', prompt: 'p', timeoutMs: 3_000 })).rejects.toThrow(/timed out/);
+
+    await vi.advanceTimersByTimeAsync(3_000);
+
+    await pending;
+    expect(gen).toHaveBeenCalledTimes(1);
   });
 });

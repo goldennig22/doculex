@@ -4,6 +4,7 @@ import { estimateTokens, joinPages, MAX_TOKENS, splitRange } from './chunker.ser
 /**
  * Judgments have no "Article N": they are split by their legal function instead.
  *
+ *   Ohadata J-16-204 … CCJA, Ord. n° 006/2015 … : X c/ Y.            sommaire    (the editor's headnote; see below)
  *   COUR COMMUNE DE JUSTICE ET D'ARBITRAGE … Affaire : X contre Y   caption     → dropped (party names, no legal content)
  *   … a rendu l'Arrêt suivant :                                      (end of the caption)
  *   Sur le recours … dont le dispositif est le suivant : « … »       procedure   (quotes the LOWER court's dispositif)
@@ -21,7 +22,8 @@ import { estimateTokens, joinPages, MAX_TOKENS, splitRange } from './chunker.ser
  */
 export type DecisionSection =
   | 'procedure' | 'faits' | 'competence' | 'recevabilite' | 'moyen' | 'evocation' | 'depens' | 'dispositif'
-  | 'texte'; // fallback: no structure found
+  | 'texte' // fallback: no structure found
+  | 'sommaire'; // the Ohadata headnote, written by the editor, not the court (ohadataHeadnoteEnd)
 
 export type SectionSpan = {
   section: DecisionSection;
@@ -86,12 +88,16 @@ const LABELS: Record<Lang, Record<DecisionSection, string>> = {
   fr: {
     procedure: 'Procédure', faits: 'Faits', competence: 'Compétence', recevabilite: 'Recevabilité',
     moyen: 'Moyen', evocation: 'Évocation', depens: 'Dépens', dispositif: 'Dispositif', texte: 'Texte intégral',
+    sommaire: 'Sommaire (Ohadata)',
   },
   en: {
     procedure: 'Procedure', faits: 'Facts', competence: 'Jurisdiction', recevabilite: 'Admissibility',
     moyen: 'Ground', evocation: 'Evocation', depens: 'Costs', dispositif: 'Operative part', texte: 'Full text',
+    sommaire: 'Headnote (Ohadata)',
   },
 };
+
+export const sectionLabel = (section: DecisionSection, lang: Lang): string => LABELS[lang][section];
 
 /** Sections that never become chunks: no legal content, and nothing a student would search for. */
 const DROPPED = new Set<DecisionSection>(['depens']);
@@ -105,6 +111,55 @@ function headingLabel(fullText: string, index: number): string {
   return line.length <= MAX_LABEL ? line : `${line.slice(0, MAX_LABEL).replace(/\s+\S*$/, '')}…`;
 }
 
+const OHADATA_ID = /^\s*Ohadata\s+[A-Z]+-\d+-\d+[ \t]*(?:\n|$)/u;
+/** The reference line that ends a headnote: "CCJA, Ord. n° 006/2015 du 21 octobre 2015 ; P. n° … : SOMAPIM c/ SIFMA." */
+const HEADNOTE_REFERENCE = /^[ \t]*CCJA\s*,/mu;
+const LINE_END_PERIOD = /\.[ \t]*(?:\n|$)/gu;
+/** The furthest the reference line was found from the id: 665 characters (084/2015, a long summary). */
+const MAX_HEADNOTE = 1500;
+const isUpperLine = (line: string) => /\p{L}/u.test(line) && line === line.toUpperCase();
+const KEYWORDS_LINE = /\s[–-]\s/u; // "SOCIETES COMMERCIALES – TRANSFORMATION – MISE EN HARMONIE"
+const ROMAN_HEADING = /^[ \t]*[IVXLC]+[ \t]*[–-]/u; // "I – PREMIÈRE THÉMATIQUE", the avis itself
+
+/**
+ * Where the Ohadata headnote ends, 0 when the text has none. Ohadata (the publisher) puts its own headnote before
+ * the decision: an id, keywords, a summary of the holding, the articles, then a reference line with the parties.
+ * Those are the editor's words, not the court's, so they get their own section, never quoted (isQuotableSection).
+ *
+ *   Ohadata J-16-204                                                  ← always first: the id line
+ *   SOCIETE COMMERCIALE – LIQUIDATION - PROLONGATION DU MANDAT DU     ← keywords
+ *   LIQUIDATEUR
+ *   La nécessité d'un parfait accomplissement de la mission …          ← the editor's summary
+ *   CCJA, Ord. n° 006/2015 du 21 octobre 2015 ; P. n° 005/2013/PC …   ← reference line, up to the first line ending
+ *   c/ SIFMA.                                                            in "." → the headnote ends here
+ *   ORDONNANCE N° 006/2015/CCJA                                       ← the court's text
+ *
+ * Without a reference line (Avis 002/2015, 03/2015): the id line, then the keyword lines if the first one has the
+ * " – " separators, up to the avis' own "I – PREMIÈRE THÉMATIQUE". 03/2015 has no keywords: only its id goes.
+ * In a judgment the headnote comes before "a rendu l'Arrêt suivant", inside the caption, which is not chunked.
+ */
+export function ohadataHeadnoteEnd(text: string): number {
+  const id = OHADATA_ID.exec(text);
+  if (!id) return 0;
+  const after = id[0].length;
+  const window = text.slice(after, after + MAX_HEADNOTE);
+
+  const reference = HEADNOTE_REFERENCE.exec(window);
+  if (reference) {
+    LINE_END_PERIOD.lastIndex = reference.index;
+    const period = LINE_END_PERIOD.exec(window);
+    if (period) return after + period.index + 1;
+  }
+
+  let end = after;
+  for (const [i, line] of text.slice(after).split('\n').entries()) {
+    const keyword = isUpperLine(line) && (i === 0 ? KEYWORDS_LINE.test(line) : !ROMAN_HEADING.test(line));
+    if (!keyword) break;
+    end += line.length + 1;
+  }
+  return Math.min(end, text.length);
+}
+
 /**
  * Finds the sections of a judgment. Pure: no database, no I/O.
  * Returns [] when it finds neither a dispositif nor any heading; the caller then falls back to plain splitting.
@@ -112,6 +167,7 @@ function headingLabel(fullText: string, index: number): string {
  */
 export function findSections(fullText: string, lang: Lang): SectionSpan[] {
   const m = MARKERS[lang];
+  const headnote = ohadataHeadnoteEnd(fullText);
 
   const disp = [...fullText.matchAll(m.dispositif)].at(-1);
   const tailFrom = disp?.index ?? 0;
@@ -120,7 +176,7 @@ export function findSections(fullText: string, lang: Lang): SectionSpan[] {
   const reasonsEnd = disp?.index ?? textEnd;
 
   const caption = m.captionEnd?.exec(fullText.slice(0, reasonsEnd));
-  const start = caption ? caption.index + caption[0].length : 0;
+  const start = caption ? caption.index + caption[0].length : headnote;
 
   // Headings between the caption and the dispositif; two patterns matching at the same place: the first listed wins
   const reasons = fullText.slice(start, reasonsEnd);
@@ -150,6 +206,8 @@ export function findSections(fullText: string, lang: Lang): SectionSpan[] {
     spans.push({ section, ref, label, start: s, end: e });
   };
 
+  // The headnote, unless the caption holds it (a judgment: the caption is never chunked)
+  if (!caption && headnote > 0) push('sommaire', 0, headnote, LABELS[lang].sommaire);
   // Everything before the first heading: the appeal, the lower court's decision, the "Vu…" lines
   push('procedure', start, found[0]?.index ?? reasonsEnd, LABELS[lang].procedure);
   found.forEach((h, i) => {
@@ -178,12 +236,23 @@ export function findCaption(pages: PageText[], lang: Lang): string | null {
   return caption === '' ? null : caption;
 }
 
+/**
+ * Sections where the court speaks for itself: /ask ranks decisions on these only, and accepts a quote only from them.
+ * Left out: sommaire (the Ohadata editor's headnote, not the court), procedure (quotes the LOWER court's dispositif), faits (the parties' story), evocation (the parties'
+ * arguments on the merits come first), depens. Measured on 30 Nov: faits and procedure score 0.61–0.64 against almost
+ * any question, so they win a decision a place in the prompt that it can't be quoted from.
+ * A string, not a RegExp: the same pattern runs in Postgres (`article_ref ~ …`) and in TypeScript.
+ */
+export const QUOTABLE_SECTION_PATTERN = '^(moyen-[0-9]+|competence|recevabilite|dispositif|texte)$';
+const QUOTABLE_SECTION = new RegExp(QUOTABLE_SECTION_PATTERN);
+export const isQuotableSection = (articleRef: string): boolean => QUOTABLE_SECTION.test(articleRef);
+
 const SECTION_ORDER: DecisionSection[] = [
-  'texte', 'procedure', 'faits', 'competence', 'recevabilite', 'moyen', 'evocation', 'depens', 'dispositif',
+  'sommaire', 'texte', 'procedure', 'faits', 'competence', 'recevabilite', 'moyen', 'evocation', 'depens', 'dispositif',
 ];
 
 /**
- * Reading order of a decision chunk's article_ref: procedure < faits < … < moyen-1 < moyen-2 < … < dispositif.
+ * Reading order of a decision chunk's article_ref: sommaire < texte < procedure < faits < … < moyen-1 < moyen-2 < … < dispositif.
  * Chunks have no position column, and page_start ties when two sections share a page.
  * Unknown refs sort last.
  */
@@ -226,9 +295,11 @@ export function chunkDecision(pages: PageText[], { lang, pathPrefix }: { lang: L
   const { fullText, pageAt, lastNonSpace } = joinPages(pages);
 
   const found = findSections(fullText, lang).filter((s) => !DROPPED.has(s.section));
-  const spans: SectionSpan[] = found.length > 0
-    ? found
-    : [{ section: 'texte', ref: 'texte', label: LABELS[lang].texte, start: 0, end: fullText.length }];
+  const headnote = ohadataHeadnoteEnd(fullText);
+  const spans: SectionSpan[] = found.length > 0 ? found : [
+    ...(headnote > 0 ? [{ section: 'sommaire' as const, ref: 'sommaire', label: LABELS[lang].sommaire, start: 0, end: headnote }] : []),
+    { section: 'texte', ref: 'texte', label: LABELS[lang].texte, start: headnote, end: fullText.length },
+  ];
 
   const drafts: ChunkDraft[] = [];
   for (const span of spans) {

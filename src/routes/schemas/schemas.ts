@@ -47,8 +47,10 @@ export const askSchema = {
   tags: ['ask'],
   summary: 'Ask a question about OHADA business law',
   description:
-    'French or English. The answer cites the article and pages it comes from; every quote is verified word for word. '
-    + 'When the Acts do not contain the answer, the response is 200 with `found: false`. '
+    'French or English. The answer cites the articles it comes from and, when one applies them, a published CCJA '
+    + 'decision (`type` tells them apart); every quote is verified word for word, and a decision is quoted only where '
+    + 'the court speaks, never from a party\'s argument. `basis` says what the shown citations rest on. '
+    + 'When the sources do not contain the answer, the response is 200 with `found: false`. '
     + 'Limited to 10 requests per minute per IP.',
   body: searchQuestionSchema.meta({
     'x-examples': {
@@ -68,19 +70,49 @@ export const askSchema = {
               found: true,
               answer: "Non. Le mineur, sauf s'il est émancipé, ne peut avoir la qualité de commerçant ni effectuer des actes de commerce (art. 7).",
               citations: [{
-                document: AUDCG, article: '7', pages: [5, 5],
+                type: 'article', document: AUDCG, article: '7', pages: [5, 5],
                 quote: 'Le mineur, sauf s’il est émancipé, ne peut avoir la qualité de commerçant',
               }],
+              basis: 'statute',
+              confidence: 'high',
+              language: 'fr',
+            },
+          },
+        },
+        caseLaw: {
+          summary: 'Answered from an article and the CCJA decision applying it',
+          value: {
+            status: 'success',
+            data: {
+              found: true,
+              answer: 'Il y a société de fait lorsque deux ou plusieurs personnes se comportent comme des associés sans '
+                + 'avoir constitué entre elles une des sociétés reconnues par l\'Acte uniforme (art. 864). Selon la CCJA '
+                + '(arrêt n° 191/2015), les juges du fond peuvent déduire de l\'apport et du partage des bénéfices un '
+                + 'comportement non équivoque de s\'associer.',
+              citations: [
+                {
+                  type: 'article', document: 'UNIFORM ACT RELATING TO COMMERCIAL COMPANIES AND ECONOMIC INTEREST GROUPS',
+                  article: '864', pages: [188, 188],
+                  quote: 'act as partners without having formed between themselves one of the companies',
+                },
+                {
+                  type: 'decision', decisionId: '3b6ab464-9f0a-49c5-a7b9-635aaf47ebbd',
+                  title: 'CCJA, Arrêt N° 191/2015, du 2015-12-23', caseNumber: 'Arrêt N° 191/2015', court: 'CCJA',
+                  decisionDate: '2015-12-23', decisionType: 'arret', section: 'moyen-1', pages: [2, 3],
+                  quote: 'un comportement non équivoque de s’associer en vue de la création d’une société de fait',
+                },
+              ],
+              basis: 'mixed',
               confidence: 'high',
               language: 'fr',
             },
           },
         },
         notFound: {
-          summary: 'found: false, the Acts do not contain the answer',
+          summary: 'found: false, the sources do not contain the answer',
           value: {
             status: 'success',
-            data: { found: false, answer: null, citations: [], confidence: null, language: 'fr' },
+            data: { found: false, answer: null, citations: [], basis: null, confidence: null, language: 'fr' },
           },
         },
       },

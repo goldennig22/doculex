@@ -64,6 +64,15 @@ export const queries = pgTable('queries', {
   found: boolean('found').notNull(),
   stoppedAt: text('stopped_at'),            // 'threshold' | 'llm' | 'no_valid_citation' | 'error' | null (answered)
   topSimilarity: real('top_similarity'),
+  // Layer 1 compares top_similarity, the best source the mix strategy could send; these are its two halves (§10 A2).
+  // top_decision is NULL when decisions were not searched (ASK_MIX=statutes). NULL on rows logged before 0020.
+  topArticle: real('top_article'),
+  topDecision: real('top_decision'),
+  // The question in the other language, for keyword search (ASK_HYBRID only, §10 A3). NULL: not translated (hybrid
+  // off, refused by layer 1, or the translation failed, which is logged).
+  translatedQuestion: text('translated_question'),
+  translationModel: text('translation_model'),
+  // model is the answering model; tokens and cost add up every LLM call of the question (translation, then answer)
   model: text('model'),
   inputTokens: integer('input_tokens'),
   outputTokens: integer('output_tokens'),

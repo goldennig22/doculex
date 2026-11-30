@@ -19,6 +19,8 @@
     "db:migrate": "tsx src/scripts/migrate.ts",
     "documents:embed-missing": "npx tsx src/scripts/embed-missing.ts",
     "documents:evaluate-retrieval": "npx tsx src/scripts/eval-retrieval.ts",
+    "ask:evaluate-mix": "tsx --env-file=.env src/scripts/eval-mix.ts",
+    "ask:evaluate-hybrid": "tsx --env-file=.env src/scripts/eval-hybrid.ts",
     "documents:evaluate-answers": "npx tsx src/scripts/eval-answers.ts",
     "decisions:evaluate-extraction": "npx tsx src/scripts/eval-extraction.ts",
     "decisions:evaluate-anonymisation": "npx tsx src/scripts/eval-anonymisation.ts",
@@ -28,7 +30,8 @@
     "exam": "npx tsx src/scripts/test.ts",
     "decisions:ingest": "tsx --env-file=.env src/scripts/ingest-decisions.ts",
     "decisions:bench-search": "tsx --env-file=.env src/scripts/bench-decision-search.ts",
-    "decisions:redetect-citations": "tsx --env-file=.env src/scripts/redetect-citations.ts"
+    "decisions:redetect-citations": "tsx --env-file=.env src/scripts/redetect-citations.ts",
+    "decisions:split-headnotes": "tsx --env-file=.env src/scripts/split-headnotes.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.107",

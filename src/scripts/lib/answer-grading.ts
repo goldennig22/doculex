@@ -4,7 +4,7 @@
 // NOT checked here: read the printed answers next to expected_answer_summary for that.
 import { detectLanguage } from '../../services/search.service';
 import { caseNumberPattern } from '../../services/decision-search.service';
-import type { AskResult, Lang, UserQuery } from '../../interfaces/types';
+import type { AnswerBasis, AskResult, Citation, DecisionCitation, Lang, UserQuery } from '../../interfaces/types';
 
 export type Category = 'in_document' | 'out_of_document' | 'case_law';
 
@@ -22,11 +22,11 @@ export type EvalQuestion = {
 };
 
 export type Verdict =
-  | 'correct'        // in-document: answered, cites an expected article of the expected document
-  | 'wrong_article'  // in-document or case-law: answered, but every citation is to another article (read it: may be a labelling error)
+  | 'correct'        // in-document: cites an expected article of the expected document; case-law: cites the expected decision
+  | 'wrong_article'  // in-document or case-law: answered, but cites no expected article and no decision (read it: may be a labelling error)
   | 'missed'         // in-document or case-law: refused (see stoppedAt and retrieved)
-  | 'article_only'   // case-law: answered from an expected article, without the decision. The best a statutes-only /ask
-                     // can do; a case-law 'correct' (cites the expected decision) needs typed citations (Weekend 13, step 2)
+  | 'article_only'   // case-law: answered from an expected article, without the decision (the best a statutes-only /ask can do)
+  | 'other_decision' // case-law: cites a decision, not the expected one, and no expected article
   | 'refused'        // out-of-document: refused, as it should
   | 'answered'       // out-of-document: answered a question the corpus can't answer
   | 'error';         // every model failed
@@ -59,6 +59,13 @@ export type Grade = {
   answer: string | null;
   detectedLanguage: Lang | null;
   citedArticles: string[];
+  /** Case numbers (or titles) of the decisions cited. On an in-document question, any is noise. */
+  citedDecisions: string[];
+  basis: AnswerBasis | null;
+  /** A decision is cited: does the answer name the court and the decision? null when no decision is cited. */
+  attributes: boolean | null;
+  /** An avis is cited: does the answer say the court "judged" or "ruled"? null when no avis is cited. */
+  avisAsJudgment: boolean | null;
   model: string | null;
   latencyMs: number | null;
   costUsd: number | null;
@@ -67,8 +74,44 @@ export type Grade = {
 const isExpected = (q: EvalQuestion, document: string, article: string) =>
   (q.expected_articles ?? []).includes(article) && (!q.expected_title || q.expected_title === document);
 
+const decisionsOf = (citations: Citation[]): DecisionCitation[] =>
+  citations.filter((c): c is DecisionCitation => c.type === 'decision');
+
+const COURT = /\bCCJA\b|cour commune de justice|common court of justice/i;
+
+/**
+ * Prompt rule 3: a decision is attributed, never stated as the law. Checked on the answer text: it names the court and
+ * the number of every decision it cites ("Selon la CCJA (arrêt n° 191/2015), …", any zero-padding). A decision without
+ * a number (the avis "N° 001 du 17 juin 2015") can't be checked so: the court alone is required. null: no decision.
+ * Mechanical: it can't tell "selon la CCJA" from a sentence that names the court and still states its view as the
+ * law; the printed answers are read for that.
+ */
+export function attributesCaseLaw(answer: string, citations: Citation[]): boolean | null {
+  const cited = decisionsOf(citations);
+  if (cited.length === 0) return null;
+  if (!COURT.test(answer)) return false;
+  return cited.every((d) => {
+    const pattern = caseNumberPattern(d.caseNumber ?? d.title);
+    return pattern === null || new RegExp(pattern).test(answer);
+  });
+}
+
+// Lookarounds, not \b: in JavaScript \b only knows ASCII letters, so "jugé," has no boundary after the é
+const JUDGED = /(?<!\p{L})(?:a|ont|avait)\s+(?:jugé|décidé|statué|tranché)(?!\p{L})|\b(?:held|ruled|decided)\b/iu;
+
+/**
+ * Prompt rule 5: an avis decides no case. true when an avis is cited and the answer says the court judged or ruled.
+ * null when no avis is cited. An answer citing an avis and an arrêt may say "a jugé" of the arrêt: printed for review.
+ */
+export function avisAsJudgment(answer: string, citations: Citation[]): boolean | null {
+  if (!decisionsOf(citations).some((d) => d.decisionType === 'avis')) return null;
+  return JUDGED.test(answer);
+}
+
 function verdictOf(q: EvalQuestion, response: AskResult['response']): Verdict {
-  const citesExpected = response.citations.some((c) => isExpected(q, c.document, c.article));
+  const citesExpected = response.citations.some((c) => c.type === 'article' && isExpected(q, c.document, c.article));
+  const decisions = decisionsOf(response.citations);
+  const citesExpectedDecision = decisions.some((d) => matchesCaseNumber(q.expected_case_numbers ?? [], d.caseNumber));
   switch (q.category) {
     case 'out_of_document':
       return response.found ? 'answered' : 'refused';
@@ -77,7 +120,9 @@ function verdictOf(q: EvalQuestion, response: AskResult['response']): Verdict {
       return citesExpected ? 'correct' : 'wrong_article';
     case 'case_law':
       if (!response.found) return 'missed';
-      return citesExpected ? 'article_only' : 'wrong_article';
+      if (citesExpectedDecision) return 'correct';
+      if (citesExpected) return 'article_only';
+      return decisions.length > 0 ? 'other_decision' : 'wrong_article';
     default: {
       const never: never = q.category;
       throw new Error(`Unknown category: ${String(never)}`);
@@ -87,7 +132,8 @@ function verdictOf(q: EvalQuestion, response: AskResult['response']): Verdict {
 
 export function gradeAnswer(q: EvalQuestion, result: AskResult): Grade {
   const { response, trace } = result;
-  const citedArticles = response.citations.map((c) => c.article);
+  const citedArticles = response.citations.flatMap((c) => (c.type === 'article' ? [c.article] : []));
+  const citedDecisions = decisionsOf(response.citations).map((d) => d.caseNumber ?? d.title);
   const hasArticle = (q.expected_articles ?? []).length > 0;
   const answer = response.found && response.answer ? response.answer : null;
   const detectedLanguage = answer ? detectLanguage(answer) : null;
@@ -103,6 +149,10 @@ export function gradeAnswer(q: EvalQuestion, result: AskResult): Grade {
     answer,
     detectedLanguage,
     citedArticles,
+    citedDecisions,
+    basis: response.basis,
+    attributes: answer ? attributesCaseLaw(answer, response.citations) : null,
+    avisAsJudgment: answer ? avisAsJudgment(answer, response.citations) : null,
     model: trace.model,
     latencyMs: trace.latencyMs,
     costUsd: trace.costUsd,
@@ -112,7 +162,8 @@ export function gradeAnswer(q: EvalQuestion, result: AskResult): Grade {
 /** A question whose every model failed: no trace comes back, only the error. */
 export const errorGrade = (q: EvalQuestion): Grade => ({
   id: q.id, category: q.category, language: q.language, verdict: 'error', stoppedAt: 'error', retrieved: null, languageOk: null,
-  answer: null, detectedLanguage: null, citedArticles: [], model: null, latencyMs: null, costUsd: null,
+  answer: null, detectedLanguage: null, citedArticles: [], citedDecisions: [], basis: null, attributes: null,
+  avisAsJudgment: null, model: null, latencyMs: null, costUsd: null,
 });
 
 /** Nearest-rank percentile; null for an empty list. */
@@ -121,6 +172,12 @@ export function percentile(values: number[], p: number): number | null {
   const sorted = [...values].sort((a, b) => a - b);
   return sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil((p / 100) * sorted.length) - 1))];
 }
+
+/** Over the grades where the check applies (non-null): how many are true. */
+const ratio = (grades: Grade[], pick: (g: Grade) => boolean | null) => {
+  const known = grades.map(pick).filter((v): v is boolean => v !== null);
+  return { hits: known.filter(Boolean).length, total: known.length };
+};
 
 const countBy = <T>(items: T[], key: (t: T) => string | null) =>
   items.reduce<Record<string, number>>((acc, t) => {
@@ -135,7 +192,7 @@ export function summarize(grades: Grade[]) {
   const caseLaw = grades.filter((g) => g.category === 'case_law');
   // What counts as a success for each category, so one table can show category × language
   const success: Record<Category, Verdict[]> = {
-    in_document: ['correct'], out_of_document: ['refused'], case_law: ['correct', 'article_only'],
+    in_document: ['correct'], out_of_document: ['refused'], case_law: ['correct'],
   };
   const byCategoryLanguage: Record<string, { ok: number; total: number }> = {};
   for (const g of grades) {
@@ -171,11 +228,23 @@ export function summarize(grades: Grade[]) {
       total: caseLaw.length,
       correct: caseLaw.filter((g) => g.verdict === 'correct').length,
       articleOnly: caseLaw.filter((g) => g.verdict === 'article_only').length,
+      otherDecision: caseLaw.filter((g) => g.verdict === 'other_decision').length,
       wrongArticle: caseLaw.filter((g) => g.verdict === 'wrong_article').length,
       missedBy: countBy(caseLaw.filter((g) => g.verdict === 'missed'), (g) => g.stoppedAt),
       errors: caseLaw.filter((g) => g.verdict === 'error').length,
     },
     byCategoryLanguage,
+    // Rule 3: answers citing a decision that name the court and the decision
+    attribution: ratio(grades, (g) => g.attributes),
+    // Rule 5: answers citing an avis that call it a judgment (lower is better)
+    avisAsJudgment: ratio(grades, (g) => g.avisAsJudgment),
+    noise: {
+      // A decision cited on a statute question, out of the statute questions answered
+      statuteWithDecision: { hits: inDoc.filter((g) => g.citedDecisions.length > 0).length, total: inDoc.filter((g) => g.answer !== null).length },
+      // An out-of-document question answered from a decision
+      outAnsweredFromDecision: outDoc.filter((g) => g.verdict === 'answered' && g.citedDecisions.length > 0).length,
+    },
+    basis: countBy(grades.filter((g) => g.basis !== null), (g) => `${g.category}:${g.basis}`),
     language: { ok: answered.filter((g) => g.languageOk).length, answered: answered.length },
     latencyMs: {
       mean: timed.length ? Math.round(timed.reduce((a, b) => a + b, 0) / timed.length) : null,

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  errorGrade, gradeAnswer, matchesCaseNumber, percentile, summarize, type EvalQuestion,
+  attributesCaseLaw, avisAsJudgment, errorGrade, gradeAnswer, matchesCaseNumber, percentile, summarize, type EvalQuestion,
 } from '../../src/scripts/lib/answer-grading';
 import type { AskResult, AskResponse, AskTrace, Citation } from '../../src/interfaces/types';
 
@@ -21,22 +21,26 @@ const q14: EvalQuestion = {
   question: 'What are the specific labor law requirements for dismissing an employee in Cameroon?',
 };
 
-const cite = (article: string, document = AUDCG): Citation => ({ document, article, pages: [3, 3], quote: 'x'.repeat(25) });
+const cite = (article: string, document = AUDCG): Citation => ({
+  type: 'article', document, article, pages: [3, 3], quote: 'x'.repeat(25),
+});
 
 function result(
   response: Partial<AskResponse>,
   trace: Partial<AskTrace> = {},
 ): AskResult {
   return {
-    response: { found: true, answer: null, citations: [], confidence: 'high', language: 'fr', ...response },
+    response: { found: true, answer: null, citations: [], basis: null, confidence: 'high', language: 'fr', ...response },
     trace: {
-      question: '', language: 'fr', found: true, stoppedAt: null, topSimilarity: 0.78, model: 'claude-haiku-5-5',
-      inputTokens: 3000, outputTokens: 200, costUsd: 0.0004, latencyMs: 2500, source: 'eval', sourceArticles: [], ...trace,
+      question: '', language: 'fr', found: true, stoppedAt: null, topSimilarity: 0.78, translatedQuestion: null,
+      translationModel: null, model: 'claude-haiku-5-5',
+      inputTokens: 3000, outputTokens: 200, costUsd: 0.0004, latencyMs: 2500, source: 'eval', sourceArticles: [],
+      sourceDecisions: [], topArticle: 0.78, topDecision: null, rejectedCitations: [], ...trace,
     },
   };
 }
 const refusal = (stoppedAt: AskTrace['stoppedAt'], trace: Partial<AskTrace> = {}) =>
-  result({ found: false, answer: null, citations: [], confidence: null }, { found: false, stoppedAt, ...trace });
+  result({ found: false, answer: null, citations: [], basis: null, confidence: null }, { found: false, stoppedAt, ...trace });
 
 describe('gradeAnswer: in-document', () => {
   it('is correct when one citation is an expected article of the expected document', () => {
@@ -167,5 +171,91 @@ describe('summarize', () => {
     expect(s.byCategoryLanguage).toEqual({
       'in_document/fr': { ok: 1, total: 2 }, 'out_of_document/en': { ok: 2, total: 2 }, 'in_document/en': { ok: 0, total: 1 },
     });
+  });
+});
+
+// Decision citations as /ask returns them (typed, verified)
+const decisionCite = (caseNumber: string | null, decisionType: 'arret' | 'avis' = 'arret', title = `CCJA, ${caseNumber}`): Citation => ({
+  type: 'decision', decisionId: '3b6ab464-9f0a-49c5-a7b9-635aaf47ebbd', title, caseNumber, court: 'CCJA',
+  decisionDate: '2015-12-23', decisionType, section: decisionType === 'avis' ? 'texte' : 'moyen-1', pages: [2, 3],
+  quote: 'x'.repeat(25),
+});
+const ARRET_190 = decisionCite('Arrêt N° 190/2015');
+const AVIS_002 = decisionCite('Avis n°002/2015', 'avis');
+
+describe('gradeAnswer: case law with decisions (§10 A4)', () => {
+  it('is correct when it cites the expected decision, with or without the article', () => {
+    const answer = "L'acte contient à peine de nullité la date (art. 157). Selon la CCJA (arrêt n° 190/2015), l'omission entraîne la nullité.";
+    const g = gradeAnswer(q49, result({ answer, citations: [cite('157', AUPSRVE), ARRET_190], basis: 'mixed' }));
+    expect(g).toMatchObject({ verdict: 'correct', citedDecisions: ['Arrêt N° 190/2015'], basis: 'mixed', attributes: true });
+  });
+
+  it('is another decision when it cites one, not the expected one, and no expected article', () => {
+    const g = gradeAnswer(q55, result({ answer: 'Selon la CCJA (arrêt n° 190/2015)…', citations: [ARRET_190] }));
+    expect(g.verdict).toBe('other_decision');
+  });
+
+  it('article only still means: the expected article, no expected decision', () => {
+    const g = gradeAnswer(q49, result({ answer: 'Selon la CCJA (arrêt n° 191/2015)…', citations: [cite('157', AUPSRVE), decisionCite('Arrêt N° 191/2015')] }));
+    expect(g.verdict).toBe('article_only');
+  });
+});
+
+describe('attributesCaseLaw: rule 3, the court and the decision named', () => {
+  it.each([
+    ['Selon la CCJA (arrêt n° 190/2015), la date est prescrite à peine de nullité.', true],
+    ['According to the CCJA (judgment no. 190/2015), the date is required.', true],
+    ['Dans son arrêt n° 0190/2015, la Cour commune de justice et d\'arbitrage juge…', true], // zero-padding, full name
+    ['La date est prescrite à peine de nullité (arrêt n° 190/2015).', false],           // the decision, not the court
+    ['Selon la CCJA, la date est prescrite à peine de nullité.', false],                   // the court, not which decision
+    ["L'omission de la date entraîne la nullité de l'acte.", false],                       // stated as the law
+  ])('%s → %s', (answer, expected) => {
+    expect(attributesCaseLaw(answer, [cite('157', AUPSRVE), ARRET_190])).toBe(expected);
+  });
+
+  it('every cited decision must be named', () => {
+    expect(attributesCaseLaw('Selon la CCJA (arrêt n° 190/2015)…', [ARRET_190, decisionCite('Arrêt N° 191/2015')])).toBe(false);
+  });
+
+  it('a decision without a number (the avis "N° 001 du 17 juin 2015") needs the court only', () => {
+    expect(attributesCaseLaw('Dans son avis du 17 juin 2015, la CCJA estime…', [decisionCite('AVIS N° 001 du 17 JUIN 2015', 'avis')])).toBe(true);
+  });
+
+  it('null when no decision is cited', () => {
+    expect(attributesCaseLaw('Est commerçant celui qui…', [cite('2')])).toBeNull();
+  });
+});
+
+describe('avisAsJudgment: rule 5, an avis decides no case', () => {
+  it('flags "a jugé", "a décidé", "held", "ruled" when an avis is cited', () => {
+    expect(avisAsJudgment('La CCJA a jugé, dans son avis n° 002/2015, que…', [AVIS_002])).toBe(true);
+    expect(avisAsJudgment('In its advisory opinion no. 002/2015, the CCJA held that…', [AVIS_002])).toBe(true);
+  });
+
+  it('an avis worded as an avis is fine', () => {
+    expect(avisAsJudgment('Dans son avis n° 002/2015, la CCJA estime que la transformation…', [AVIS_002])).toBe(false);
+  });
+
+  it('null without an avis: an arrêt may be said to judge', () => {
+    expect(avisAsJudgment('La CCJA a jugé que…', [ARRET_190])).toBeNull();
+  });
+});
+
+describe('summarize: attribution and noise', () => {
+  it('counts attribution over the answers citing a decision, and decisions cited on statute questions', () => {
+    const grades = [
+      gradeAnswer(q1, result({ answer: 'Est commerçant celui qui… Selon la CCJA (arrêt n° 190/2015)…', citations: [cite('2'), ARRET_190] })),
+      gradeAnswer(q1, result({ answer: 'Est commerçant celui qui…', citations: [cite('2')], basis: 'statute' })),
+      gradeAnswer(q49, result({ answer: "L'omission entraîne la nullité.", citations: [ARRET_190], basis: 'case_law' })),
+      gradeAnswer(q14, refusal('llm')),
+    ];
+
+    const s = summarize(grades);
+
+    expect(s.attribution).toEqual({ hits: 1, total: 2 });
+    expect(s.noise).toEqual({ statuteWithDecision: { hits: 1, total: 2 }, outAnsweredFromDecision: 0 });
+    expect(s.caseLaw).toMatchObject({ correct: 1 });
+    expect(s.byCategoryLanguage['case_law/fr']).toEqual({ ok: 1, total: 1 });
+    expect(s.basis).toEqual({ 'in_document:statute': 1, 'case_law:case_law': 1 });
   });
 });

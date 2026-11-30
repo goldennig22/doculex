@@ -7,7 +7,7 @@ import { ASK_RATE_LIMIT } from '../../src/routes/ai';
 vi.mock('../../src/services/ask.service', () => ({ askQuestion: vi.fn() }));
 
 const Q1 = "Quelles sont les conditions requises pour qu'une personne physique ait la qualité de commerçant ?";
-const notFound = { found: false, answer: null, citations: [], confidence: null, language: 'fr' as const };
+const notFound = { found: false, answer: null, citations: [], basis: null, confidence: null, language: 'fr' as const };
 
 let app: FastifyInstance;
 const ask = (payload: unknown, remoteAddress = '10.0.0.1') =>
@@ -46,6 +46,27 @@ describe('POST /api/ai/ask: validation', () => {
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ status: 'success', data: notFound });
     expect(askQuestion).toHaveBeenCalledWith(Q1);
+  });
+
+  it('serializes both citation types, article and decision, as they are', async () => {
+    const answered = {
+      found: true, answer: "Selon la CCJA, l'apport et le partage des bénéfices suffisent (art. 864).", basis: 'mixed' as const, confidence: 'high' as const,
+      language: 'fr' as const,
+      citations: [
+        { type: 'article' as const, document: 'AUSCGIE', article: '864', pages: [120, 120], quote: 'behave like partners without having formed a company' },
+        {
+          type: 'decision' as const, decisionId: '7b7f1f8e-3f4a-4c2e-9d55-0a1b2c3d4e5f', title: 'CCJA, arrêt n° 191/2015',
+          caseNumber: 'Arrêt N° 191/2015', court: 'CCJA', decisionDate: '2015-12-17', decisionType: 'arret' as const,
+          section: 'moyen-1', pages: [2, 3], quote: "un comportement non équivoque de s'associer",
+        },
+      ],
+    };
+    vi.mocked(askQuestion).mockResolvedValueOnce(answered);
+
+    const res = await ask({ question: Q1 });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ status: 'success', data: answered });
   });
 });
 

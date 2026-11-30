@@ -28,17 +28,41 @@ export const searchQuestionSchema = z.object({
 
 export const langSchema = z.enum(['fr', 'en']);
 
-export const citationSchema = z.object({
+export const decisionTypeSchema = z.enum(['arret', 'avis', 'ordonnance', 'autre'])
+    .describe('arret: a judgment on a case; avis: an advisory opinion, which decides no case; ordonnance: an order');
+
+export const articleCitationSchema = z.object({
+    type: z.literal('article'),
     document: z.string(),
     article: z.string().describe('Article number as printed in the Act, e.g. "2", "12 bis", "35-1"'),
     pages: z.array(z.number().int()).describe('[first page, last page] of the article in the PDF'),
     quote: z.string().describe('Verified: found word for word in the article'),
 })
 
+export const decisionCitationSchema = z.object({
+    type: z.literal('decision'),
+    decisionId: z.uuid().describe('GET /api/decisions/{id}/public for the whole decision'),
+    title: z.string(),
+    caseNumber: z.string().nullable(),
+    court: z.string().nullable(),
+    decisionDate: z.string().nullable().describe('YYYY-MM-DD'),
+    decisionType: decisionTypeSchema,
+    section: z.string().describe('Where the quote is: "moyen-1", "dispositif", "texte" (an avis)…'),
+    pages: z.array(z.number().int()).describe('[first page, last page] of the section'),
+    quote: z.string().describe('Verified: found word for word in the court\'s own words, never in a party\'s argument'),
+})
+
+export const citationSchema = z.discriminatedUnion('type', [articleCitationSchema, decisionCitationSchema])
+
+export const answerBasisSchema = z.enum(['statute', 'case_law', 'mixed'])
+    .describe('What the answer rests on: statute (articles only), case_law (decisions only), mixed (both)')
+
 export const askResponseSchema = z.object({
-    found: z.boolean().describe('false when the Acts do not contain the answer; answer is then null and citations empty'),
+    found: z.boolean().describe('false when the sources do not contain the answer; answer is then null and citations empty'),
     answer: z.string().nullable(),
     citations: z.array(citationSchema),
+    basis: answerBasisSchema.nullable()
+        .describe('Read from the citations shown (after verification), not declared by the model; null when found is false'),
     confidence: z.enum(['high', 'medium', 'low']).nullable(),
     language: langSchema.describe('Language of the question, and of the answer'),
 })

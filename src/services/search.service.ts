@@ -3,6 +3,7 @@ import { embedQuery } from './embeddings.service';
 import { chunks, decisions, documents } from '../db/schema';
 import { db } from '../db/client';
 import type { DocumentKind, Lang, SearchResult } from '../interfaces/types';
+import { QUOTABLE_SECTION_PATTERN } from './decision-chunker.service';
 
 // ─── What may be searched ────────────────────────────────────────────────────
 
@@ -127,6 +128,83 @@ export async function searchByEmbedding(q: number[], k = 8, { kinds }: SearchSco
   return rows.sort((a, b) => b.similarity - a.similarity);
 }
 
+export type DecisionSectionHit = {
+  chunkId: string;
+  decisionId: string;
+  documentId: string;
+  title: string;
+  caseNumber: string | null;
+  section: string; // chunks.article_ref: "moyen-1", "dispositif", "texte"
+  similarity: number;
+};
+
+/**
+ * The k decision chunks nearest to an embedding, published decisions only (searchableDocuments, in the SQL).
+ * `quotableOnly`: only the sections where the court speaks (QUOTABLE_SECTION_PATTERN), which is what /ask ranks on.
+ * Same filtered-HNSW caveat as searchByEmbedding, so the same iterative scan: decision chunks are a minority of the
+ * index, and the quotable ones a minority of those.
+ * Several chunks of one decision can come back: dedupeByDecision keeps its best.
+ */
+export async function searchDecisionSections(
+  q: number[], k: number, { quotableOnly }: { quotableOnly: boolean },
+): Promise<DecisionSectionHit[]> {
+  const distance = cosineDistance(chunks.embedding, q);
+  const conditions: SQL[] = [isNotNull(chunks.embedding), searchableDocuments(['decision'])];
+  if (quotableOnly) conditions.push(sql`${chunks.articleRef} ~ ${QUOTABLE_SECTION_PATTERN}`);
+
+  const rows = await db.transaction(async (tx) => {
+    await tx.execute(sql`SET LOCAL hnsw.iterative_scan = relaxed_order`);
+    return tx
+      .select({
+        chunkId: chunks.id,
+        decisionId: decisions.id,
+        documentId: documents.id,
+        title: documents.title,
+        caseNumber: decisions.caseNumber,
+        section: chunks.articleRef,
+        similarity: sql<number>`1 - (${distance})`,
+      })
+      .from(chunks)
+      .innerJoin(documents, eq(chunks.documentId, documents.id))
+      .innerJoin(decisions, eq(decisions.documentId, documents.id))
+      .where(and(...conditions))
+      .orderBy(distance)
+      .limit(k);
+  });
+  return rows.sort((a, b) => b.similarity - a.similarity);
+}
+
+/**
+ * For each decision, its quotable section closest to the embedding (exact distance over that decision's chunks, no
+ * index: a few decisions, a few dozen chunks). Published decisions only. A decision with no quotable section at all
+ * is absent from the result.
+ * Used by /ask's "choose on all sections, send the best quotable one": a decision can win its place through its faits,
+ * but the model only ever sees a section the court speaks in.
+ */
+export async function bestQuotableSections(
+  q: number[], decisionIds: string[],
+): Promise<Map<string, { section: string; similarity: number }>> {
+  if (decisionIds.length === 0) return new Map();
+  const distance = cosineDistance(chunks.embedding, q);
+  const rows = await db
+    .selectDistinctOn([decisions.id], {
+      decisionId: decisions.id,
+      section: chunks.articleRef,
+      similarity: sql<number>`1 - (${distance})`,
+    })
+    .from(chunks)
+    .innerJoin(documents, eq(chunks.documentId, documents.id))
+    .innerJoin(decisions, eq(decisions.documentId, documents.id))
+    .where(and(
+      inArray(decisions.id, decisionIds),
+      isNotNull(chunks.embedding),
+      searchableDocuments(['decision']),
+      sql`${chunks.articleRef} ~ ${QUOTABLE_SECTION_PATTERN}`,
+    ))
+    .orderBy(decisions.id, distance);
+  return new Map(rows.map((r) => [r.decisionId, { section: r.section, similarity: r.similarity }]));
+}
+
 /**
  * Full-text search. With `lang`, only chunks written in that language are searched:
  * French words in a question cannot meaningfully match an English text, and vice versa.
@@ -209,4 +287,18 @@ export async function getArticleParts(keys: { documentId: string; articleRef: st
       or(...keys.map((k) => and(eq(chunks.documentId, k.documentId), eq(chunks.articleRef, k.articleRef)))),
     ))
     .orderBy(asc(chunks.documentId), asc(chunks.articleRef), asc(chunks.part));
+}
+/**
+ * Exact cosine similarity of the embedding to each chunk (no index: a handful of ids). Statutes only, behind the same
+ * visibility rule as the searches. Used by /ask's hybrid ranking for articles that keyword search found and vector
+ * search did not: the mix compares articles by similarity, so each needs a real one.
+ */
+export async function chunkSimilarities(q: number[], chunkIds: string[]): Promise<Map<string, number>> {
+  if (chunkIds.length === 0) return new Map();
+  const rows = await db
+    .select({ id: chunks.id, similarity: sql<number>`1 - (${cosineDistance(chunks.embedding, q)})` })
+    .from(chunks)
+    .innerJoin(documents, eq(chunks.documentId, documents.id))
+    .where(and(inArray(chunks.id, chunkIds), isNotNull(chunks.embedding), searchableDocuments(['statute'])));
+  return new Map(rows.map((r) => [r.id, r.similarity]));
 }

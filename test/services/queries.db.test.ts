@@ -7,7 +7,8 @@ import type { UserQuery } from '../../src/interfaces/types';
 
 const ROW: UserQuery = {
   question: 'Quel est le taux de TVA au Cameroun ?', language: 'fr', found: false, stoppedAt: 'threshold',
-  topSimilarity: 0.41, model: null, inputTokens: null, outputTokens: null, costUsd: null, latencyMs: 120, source: 'eval',
+  topSimilarity: 0.41, topArticle: 0.41, topDecision: null, translatedQuestion: null, translationModel: null,
+  model: null, inputTokens: null, outputTokens: null, costUsd: null, latencyMs: 120, source: 'eval',
 };
 
 describe.skipIf(!process.env.RUN_DB_TESTS)('queries.source against Postgres (§10 B21)', () => {

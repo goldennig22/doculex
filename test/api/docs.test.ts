@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../../src/app';
+import { askResponseSchema } from '../../src/utils/schemas';
 
 let app: FastifyInstance;
 beforeAll(async () => {
@@ -14,11 +15,20 @@ afterAll(async () => {
 describe('OpenAPI document (/docs/json)', () => {
   const spec = async () => (await app.inject({ method: 'GET', url: '/docs/json' })).json();
 
-  it('documents both /ask outcomes, answered and found: false', async () => {
+  it('documents the /ask outcomes: from a statute, from a statute and a decision, and found: false', async () => {
     const examples = (await spec()).paths['/api/ai/ask'].post.responses['200'].content['application/json'].examples;
 
-    expect(Object.keys(examples)).toEqual(['answered', 'notFound']);
-    expect(examples.notFound.value.data).toEqual({ found: false, answer: null, citations: [], confidence: null, language: 'fr' });
+    expect(Object.keys(examples)).toEqual(['answered', 'caseLaw', 'notFound']);
+    expect(examples.answered.value.data.basis).toBe('statute');
+    expect(examples.caseLaw.value.data).toMatchObject({ basis: 'mixed', citations: [{ type: 'article' }, { type: 'decision', decisionType: 'arret' }] });
+    expect(examples.notFound.value.data).toEqual({ found: false, answer: null, citations: [], basis: null, confidence: null, language: 'fr' });
+  });
+
+  it('the /ask examples match the response schema', async () => {
+    const examples = (await spec()).paths['/api/ai/ask'].post.responses['200'].content['application/json'].examples;
+    for (const { value } of Object.values(examples) as { value: { data: unknown } }[]) {
+      expect(askResponseSchema.safeParse(value.data).success).toBe(true);
+    }
   });
 
   it('documents the upload as multipart with a binary file, behind the API key', async () => {

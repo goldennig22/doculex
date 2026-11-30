@@ -4,7 +4,8 @@ import { db, sql } from '../../src/db/client';
 import { apiKeys, chunks, decisions, documents } from '../../src/db/schema';
 import { embedDocuments, embedQuery } from '../../src/services/embeddings.service';
 import { createApiKey, findActiveKey, revokeApiKey } from '../../src/services/api-keys.service';
-import { getArticleParts, searchByKeywords, searchByVector } from '../../src/services/search.service';
+import { getArticleParts, searchByKeywords, searchByVector, searchDecisionSections } from '../../src/services/search.service';
+import { findCandidates } from '../../src/services/ask-retrieval.service';
 import { getDocuments, refreshLexemeStats } from '../../src/services/documents.service';
 import { ingestDecision } from '../../src/services/decisions.service';
 import { runEmbedDecision } from '../../src/jobs/embed-decision.job';
@@ -98,6 +99,16 @@ describe.skipIf(!process.env.RUN_DB_TESTS)('unpublished decisions are invisible 
     expect(hits.map((h) => h.documentId)).not.toContain(documentId);
   });
 
+  it('the /ask decision search skips a draft at similarity 1.0, in both section modes', async () => {
+    for (const quotableOnly of [true, false]) {
+      const hits = await searchDecisionSections(axis(DECISION_AXIS), 50, { quotableOnly });
+      expect(hits.map((h) => h.documentId)).not.toContain(documentId);
+    }
+    const { decisions: candidates, topDecision } = await findCandidates(axis(DECISION_AXIS), { withDecisions: true });
+    expect(candidates.map((d) => d.documentId)).not.toContain(documentId);
+    expect(topDecision).toBeLessThan(0.99); // nor sets the similarity layer 1 reads
+  });
+
   it('keyword search, getArticleParts and the public document routes skip it too', async () => {
     await refreshLexemeStats();
     expect((await searchByKeywords('mineur émancipé pourvoi', 50, undefined, BOTH)).map((h) => h.documentId))
@@ -137,5 +148,19 @@ describe.skipIf(!process.env.RUN_DB_TESTS)('unpublished decisions are invisible 
     expect(statutesOnly.map((h) => h.documentId)).not.toContain(documentId);
 
     expect(await getDocuments(documentId)).toMatchObject({ id: documentId, kind: 'decision' });
+  });
+
+  it('once published, the /ask decision search ranks it on the sections where the court speaks', async () => {
+    const own = (hits: { documentId: string; section: string }[]) =>
+      hits.filter((h) => h.documentId === documentId).map((h) => h.section).sort();
+    expect(own(await searchDecisionSections(axis(DECISION_AXIS), 50, { quotableOnly: true })))
+      .toEqual(['dispositif', 'moyen-1']);
+    expect(own(await searchDecisionSections(axis(DECISION_AXIS), 50, { quotableOnly: false })))
+      .toEqual(['dispositif', 'faits', 'moyen-1', 'procedure']);
+
+    const { decisions: candidates } = await findCandidates(axis(DECISION_AXIS), { withDecisions: true });
+    expect(candidates.filter((d) => d.documentId === documentId)).toHaveLength(1); // one source per decision
+    expect(candidates[0]).toMatchObject({ decisionId, kind: 'decision' });
+    expect(candidates[0].similarity).toBeCloseTo(1);
   });
 });
